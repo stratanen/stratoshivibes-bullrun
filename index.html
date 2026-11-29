@@ -100,6 +100,8 @@ button{font:inherit;color:inherit}
 .ped.on{background:var(--glass-on);transform:scale(.96)}
 .ped.gas.on{box-shadow:0 0 0 2px var(--sol-b) inset}
 .ped.brake.on{box-shadow:0 0 0 2px var(--hot) inset}
+.ped.brake.hint{animation:brh .32s ease-in-out infinite alternate}
+@keyframes brh{to{background:rgba(255,58,92,.35);box-shadow:0 0 0 3px #ff3a5c inset,0 0 24px rgba(255,58,92,.85)}}
 .nitro{width:138px;height:44px;border-radius:14px;border:1px solid rgba(63,230,255,.5);background:rgba(10,30,60,.55);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;touch-action:none;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .nitro b{font:italic 900 16px var(--fd);letter-spacing:.06em;color:#fff}
@@ -596,7 +598,7 @@ Object.assign(T.en, {
   music:'Music', seekerPerks:'Seeker Perks', seekerSub:'For Seeker owners', perkPaint:'Genesis paint, only for Seeker owners', perkBonus:'Double daily bonus: +100 tokens', perkBadge:'Seeker badge next to your name in the ranking', perkOn:'Unlocked on this wallet', perkConnect:'Connect the wallet on your Seeker to unlock them.', perkNone:'No Seeker Genesis Token found in this wallet. Connect the wallet on your Seeker (Seed Vault).', perkChecking:'Checking for a Seeker Genesis Token…', perkHow:'Every Seeker holds a Seeker Genesis Token. Rollway reads it from the blockchain; nothing is signed or paid. The ranking badge appears after you join the ranking.', perkActive:'Seeker perks on', seekerPaint:'Seeker owners only · Seeker Genesis Token', getSeeker:'Unlock with your Seeker wallet', badgeT:'Seeker owner', perksShort:'3 perks', perkOnShort:'Active', gfx:'Graphics', gfxAuto:'Auto', gfxLow:'Low', gfxMid:'Medium', gfxHigh:'High', steering:'Steering', btnSteer:'Buttons', dragSteer:'Drag', dragOk:'Drag steering on', dragHint:'Slide your finger left and right anywhere on the screen. The car follows it.', tiltSteer:'Tilt', tiltOff:'Tilt steering is not available on this device. Using buttons.', tiltHint:'Tilt the phone left and right like a wheel', tiltOk:'Tilt steering on', daily:'Daily track', dailyShort:'Daily', bestToday:'Best today', dailyBonus:'tokens · first finish today', dailyNew:'A new daily track every day at 00:00 UTC.', dailyLbNote:'today’s board',
   tag:'Arcade racing on crypto highways. Ten tracks, an endless run, and a garage to fill.',
   races:'Races', endless:'Endless run', garage:'Garage', lb:'Ranking', shop:'Shop', settings:'Settings', how:'How to play',
-  r5:'Endless run: checkpoints add time. Traffic and barriers cost speed. Every 2 km the road turns into a corkscrew and you drive upside down.', r6:'Races: all ten tracks are open, including Corkscrew Run, a track of corkscrews. Reach the finish line; faster times earn up to 3 stars.',
+  r5:'Endless run: checkpoints add time. Traffic and barriers cost speed. Every 2 km the road turns into a corkscrew and you drive upside down.', r6:'Races: all eleven tracks are open, including Corkscrew Run, a track of corkscrews, and Skyway, a viaduct with no guard rails where the red corners need the brake. Reach the finish line; faster times earn up to 3 stars.',
   restart:'Restart', privacy:'Privacy', terms:'Terms', proto:'Rollway 1.2',
   finish:'Finish', timeUp:'Out of time', next:'Next track', retry:'Retry', tracksBtn:'Tracks', bestTime:'Best time', rank:'Rank',
   locked:'Finish the previous track', market0:'BULL MARKET', market1:'HALVING CANYON', market2:'BEAR MARKET', special:'SPECIAL', twCam:'Corkscrew camera', twRoll:'Rolls', twLevel:'Level', starsWord:'stars',
@@ -630,7 +632,7 @@ Object.assign(T.el, {
   music:'Μουσική', seekerPerks:'Seeker Perks', seekerSub:'Για κατόχους Seeker', perkPaint:'Χρώμα Genesis, μόνο για κατόχους Seeker', perkBonus:'Διπλό ημερήσιο μπόνους: +100 tokens', perkBadge:'Σήμα Seeker δίπλα στο όνομά σου στην κατάταξη', perkOn:'Ενεργά σε αυτό το πορτοφόλι', perkConnect:'Σύνδεσε το πορτοφόλι του Seeker σου για να τα ξεκλειδώσεις.', perkNone:'Δεν βρέθηκε Seeker Genesis Token σε αυτό το πορτοφόλι. Σύνδεσε το πορτοφόλι του Seeker σου (Seed Vault).', perkChecking:'Ελέγχω για Seeker Genesis Token…', perkHow:'Κάθε Seeker έχει ένα Seeker Genesis Token. Το Rollway το διαβάζει από το blockchain· δεν υπογράφεις και δεν πληρώνεις τίποτα. Το σήμα στην κατάταξη εμφανίζεται όταν μπεις στην κατάταξη.', perkActive:'Τα Seeker Perks είναι ενεργά', seekerPaint:'Μόνο για κατόχους Seeker · Seeker Genesis Token', getSeeker:'Ξεκλείδωμα με το πορτοφόλι του Seeker', badgeT:'Κάτοχος Seeker', perksShort:'3 προνόμια', perkOnShort:'Ενεργά', gfx:'Γραφικά', gfxAuto:'Αυτόματα', gfxLow:'Χαμηλά', gfxMid:'Μεσαία', gfxHigh:'Υψηλά', steering:'Στρίψιμο', btnSteer:'Κουμπιά', dragSteer:'Σύρσιμο', dragOk:'Στρίψιμο με σύρσιμο', dragHint:'Σύρε το δάχτυλο αριστερά και δεξιά οπουδήποτε στην οθόνη. Το αυτοκίνητο το ακολουθεί.', tiltSteer:'Κλίση', tiltOff:'Η κλίση δεν είναι διαθέσιμη σε αυτή τη συσκευή. Χρησιμοποιώ τα κουμπιά.', tiltHint:'Γείρε το κινητό αριστερά-δεξιά σαν τιμόνι', tiltOk:'Στρίψιμο με κλίση', daily:'Ημερήσια πίστα', dailyShort:'Ημερήσια', bestToday:'Σήμερα', dailyBonus:'tokens · πρώτος τερματισμός σήμερα', dailyNew:'Νέα ημερήσια πίστα κάθε μέρα στις 00:00 UTC (02:00 ώρα Ελλάδας).', dailyLbNote:'πίνακας της ημέρας',
   tag:'Arcade αγώνες σε crypto αυτοκινητόδρομους. Δέκα πίστες, ατελείωτη διαδρομή και ένα γκαράζ να γεμίσεις.',
   races:'Αγώνες', endless:'Ατελείωτη διαδρομή', garage:'Γκαράζ', lb:'Κατάταξη', shop:'Shop', settings:'Ρυθμίσεις', how:'Πώς παίζεται',
-  r5:'Ατελείωτη διαδρομή: τα checkpoints δίνουν χρόνο. Η κίνηση και οι μπαριέρες κόβουν ταχύτητα. Κάθε 2 km ο δρόμος γίνεται βίδα και οδηγείς ανάποδα.', r6:'Αγώνες: και οι δέκα πίστες είναι ανοιχτές, μαζί με το Corkscrew Run, μια πίστα γεμάτη βίδες. Φτάσε στον τερματισμό· όσο πιο γρήγορα, τόσα περισσότερα αστέρια (έως 3).',
+  r5:'Ατελείωτη διαδρομή: τα checkpoints δίνουν χρόνο. Η κίνηση και οι μπαριέρες κόβουν ταχύτητα. Κάθε 2 km ο δρόμος γίνεται βίδα και οδηγείς ανάποδα.', r6:'Αγώνες: και οι έντεκα πίστες είναι ανοιχτές, μαζί με το Corkscrew Run, μια πίστα γεμάτη βίδες, και την Αερογέφυρα, χωρίς προστατευτικά, όπου οι κόκκινες στροφές θέλουν φρένο. Φτάσε στον τερματισμό· όσο πιο γρήγορα, τόσα περισσότερα αστέρια (έως 3).',
   restart:'Από την αρχή', privacy:'Απόρρητο', terms:'Όροι', proto:'Rollway 1.2',
   finish:'Τερματισμός', timeUp:'Τέλος χρόνου', next:'Επόμενη πίστα', retry:'Ξανά', tracksBtn:'Πίστες', bestTime:'Ρεκόρ', rank:'Θέση',
   locked:'Τερμάτισε την προηγούμενη πίστα', market0:'BULL MARKET', market1:'HALVING CANYON', market2:'BEAR MARKET', special:'ΕΙΔΙΚΗ', twCam:'Κάμερα στη βίδα', twRoll:'Γυρίζει', twLevel:'Σταθερή', starsWord:'αστέρια',
@@ -670,7 +672,7 @@ T.es = moreLang({
   r1:'Gira con el mando izquierdo. Desliza el pulgar entre las flechas.', r2:'El coche acelera solo. Mantén FRENO para reducir la velocidad.',
   r3:'Recoge tokens. Son puntos del juego, no crypto real.', r4:'Recoge nitro y toca NITRO para un impulso de velocidad.',
   r5:'Carrera infinita: los puntos de control añaden tiempo. El tráfico y las barreras te quitan velocidad. Cada 2 km la carretera se convierte en un tirabuzón y conduces boca abajo.',
-  r6:'Carreras: las diez pistas están abiertas, incluida Corkscrew Run, una pista de tirabuzones. Llega a la meta; los mejores tiempos dan hasta 3 estrellas.',
+  r6:'Carreras: las once pistas están abiertas, incluida Corkscrew Run, una pista de tirabuzones, y Skyway, un viaducto sin barreras donde las curvas rojas piden freno. Llega a la meta; los mejores tiempos dan hasta 3 estrellas.',
   r7:'Liquidation Chase: los liquidadores te adelantan y se cruzan para frenarte. Esquívalos, usa el nitro para escapar, llévalos hacia el tráfico. Pulsa FLY para volar sobre el tráfico y los liquidadores durante unos 4,5 segundos, más rápido que el nitro (empiezas con uno y recoges más en la carretera). Tres golpes y quedas liquidado; cada punto de control te devuelve un colateral.',
   throttle:'Acelerador', manual:'Manual', auto:'Auto', sound:'Sonido', on:'Sí', off:'No', lang:'Idioma', music:'Música',
   start:'Empezar', best:'Récord', tokensTotal:'tokens recogidos', time:'Tiempo', over:'Se acabó el tiempo', toks:'Tokens', top:'Máx. km/h', cps:'Puntos de control',
@@ -703,7 +705,7 @@ T.pt = moreLang({
   r1:'Vire com o controle esquerdo. Deslize o polegar entre as setas.', r2:'O carro acelera sozinho. Segure FREIO para reduzir a velocidade.',
   r3:'Colete tokens. São pontos do jogo, não crypto de verdade.', r4:'Pegue nitro e toque em NITRO para um impulso de velocidade.',
   r5:'Corrida infinita: os checkpoints dão tempo. O trânsito e as barreiras tiram velocidade. A cada 2 km a estrada vira um parafuso e você dirige de cabeça para baixo.',
-  r6:'Corridas: as dez pistas estão abertas, incluindo a Corkscrew Run, uma pista de parafusos. Chegue à linha de chegada; tempos melhores valem até 3 estrelas.',
+  r6:'Corridas: as onze pistas estão abertas, incluindo a Corkscrew Run, uma pista de parafusos, e a Skyway, um viaduto sem guard-rails onde as curvas vermelhas pedem freio. Chegue à linha de chegada; tempos melhores valem até 3 estrelas.',
   r7:'Liquidation Chase: os liquidadores ultrapassam você e fecham para frear. Desvie deles, use o nitro para fugir, leve-os para o trânsito. Toque em FLY para voar sobre o trânsito e os liquidadores por cerca de 4,5 segundos, mais rápido que o nitro (você começa com um e pega mais na estrada). Três batidas e você é liquidado; cada checkpoint devolve um colateral.',
   throttle:'Acelerador', manual:'Manual', auto:'Auto', sound:'Som', on:'Sim', off:'Não', lang:'Idioma', music:'Música',
   start:'Começar', best:'Recorde', tokensTotal:'tokens coletados', time:'Tempo', over:'O tempo acabou', toks:'Tokens', top:'Máx. km/h', cps:'Checkpoints',
@@ -736,7 +738,7 @@ T.de = moreLang({
   r1:'Lenke mit dem linken Pad. Schiebe den Daumen zwischen den Pfeilen hin und her.', r2:'Das Auto beschleunigt von selbst. Halte BREMSE, um langsamer zu werden.',
   r3:'Sammle Tokens. Sie sind Punkte im Spiel, kein echtes Crypto.', r4:'Sammle Nitro ein und tippe auf NITRO für einen Geschwindigkeitsschub.',
   r5:'Endlosfahrt: Checkpoints bringen Zeit. Verkehr und Barrieren kosten Tempo. Alle 2 km wird die Straße zum Korkenzieher und du fährst kopfüber.',
-  r6:'Rennen: Alle zehn Strecken sind offen, auch Corkscrew Run, eine Strecke voller Korkenzieher. Erreiche das Ziel; schnellere Zeiten bringen bis zu 3 Sterne.',
+  r6:'Rennen: Alle elf Strecken sind offen, auch Corkscrew Run, eine Strecke voller Korkenzieher, und Skyway, ein Viadukt ohne Leitplanken, auf dem die roten Kurven die Bremse brauchen. Erreiche das Ziel; schnellere Zeiten bringen bis zu 3 Sterne.',
   r7:'Liquidation Chase: Liquidatoren überholen dich und scheren zum Bremsen ein. Weiche ihnen aus, entkomme mit Nitro, locke sie in den Verkehr. Drücke FLY, um etwa 4,5 Sekunden lang über Verkehr und Liquidatoren zu fliegen, schneller als mit Nitro (du startest mit einem und sammelst unterwegs weitere). Drei Treffer und du bist liquidiert; jeder Checkpoint gibt ein Collateral zurück.',
   throttle:'Gas', manual:'Manuell', auto:'Auto', sound:'Ton', on:'An', off:'Aus', lang:'Sprache', music:'Musik',
   start:'Start', best:'Rekord', tokensTotal:'Tokens gesammelt', time:'Zeit', over:'Zeit abgelaufen', toks:'Tokens', top:'Max. km/h', cps:'Checkpoints',
@@ -769,7 +771,7 @@ T.fr = moreLang({
   r1:'Tournez avec le pavé de gauche. Faites glisser le pouce entre les flèches.', r2:'La voiture accélère toute seule. Maintenez FREIN pour ralentir.',
   r3:'Ramassez des jetons. Ce sont des points de jeu, pas de la vraie crypto.', r4:'Ramassez de la nitro, puis touchez NITRO pour un coup d\'accélérateur.',
   r5:'Course sans fin : les checkpoints ajoutent du temps. Le trafic et les barrières font perdre de la vitesse. Tous les 2 km, la route se transforme en vrille et vous roulez la tête en bas.',
-  r6:'Courses : les dix pistes sont ouvertes, y compris Corkscrew Run, une piste de vrilles. Franchissez l\'arrivée ; les meilleurs temps rapportent jusqu\'à 3 étoiles.',
+  r6:'Courses : les onze pistes sont ouvertes, y compris Corkscrew Run, une piste de vrilles, et Skyway, un viaduc sans glissières où les virages rouges demandent le frein. Franchissez l\'arrivée ; les meilleurs temps rapportent jusqu\'à 3 étoiles.',
   r7:'Liquidation Chase : les liquidateurs vous doublent et se rabattent pour freiner. Évitez-les, utilisez la nitro pour vous échapper, entraînez-les dans le trafic. Appuyez sur FLY pour voler au-dessus du trafic et des liquidateurs pendant environ 4,5 secondes, plus vite que la nitro (vous commencez avec une charge et en ramassez d\'autres sur la route). Trois chocs et vous êtes liquidé ; chaque checkpoint rend un collatéral.',
   throttle:'Accélérateur', manual:'Manuel', auto:'Auto', sound:'Son', on:'Oui', off:'Non', lang:'Langue', music:'Musique',
   start:'Démarrer', best:'Record', tokensTotal:'jetons ramassés', time:'Temps', over:'Temps écoulé', toks:'Jetons', top:'Max km/h', cps:'Checkpoints',
@@ -802,7 +804,7 @@ T.tr = moreLang({
   r1:'Sol pedle yönlendir. Başparmağını okların arasında kaydır.', r2:'Araba kendiliğinden hızlanır. Yavaşlamak için FREN\'e basılı tut.',
   r3:'Jeton topla. Bunlar oyun içi puandır, gerçek kripto değildir.', r4:'Nitro topla, sonra hız patlaması için NITRO\'ya dokun.',
   r5:'Sonsuz sürüş: kontrol noktaları süre ekler. Trafik ve bariyerler hız kaybettirir. Her 2 km\'de yol burguya dönüşür ve baş aşağı sürersin.',
-  r6:'Yarışlar: burgulardan oluşan Corkscrew Run dahil on parkurun hepsi açık. Bitiş çizgisine ulaş; daha iyi süreler 3 yıldıza kadar kazandırır.',
+  r6:'Yarışlar: burgulardan oluşan Corkscrew Run ve bariyersiz bir viyadük olan Skyway dahil on bir parkurun hepsi açık; kırmızı virajlarda fren gerekir. Bitiş çizgisine ulaş; daha iyi süreler 3 yıldıza kadar kazandırır.',
   r7:'Liquidation Chase: likidatörler seni sollar ve fren yapmak için önüne kırar. Onlardan kaç, uzaklaşmak için nitro kullan, onları trafiğe sür. Trafiğin ve likidatörlerin üzerinden yaklaşık 4,5 saniye, nitrodan daha hızlı uçmak için FLY\'a bas (bir tane ile başlarsın, yolda daha fazlasını toplarsın). Üç darbede likide olursun; her kontrol noktası bir teminat geri verir.',
   throttle:'Gaz', manual:'Manuel', auto:'Otomatik', sound:'Ses', on:'Açık', off:'Kapalı', lang:'Dil', music:'Müzik',
   start:'Başla', best:'Rekor', tokensTotal:'jeton toplandı', time:'Süre', over:'Süre doldu', toks:'Jeton', top:'Maks. km/s', cps:'Kontrol noktaları',
@@ -867,7 +869,13 @@ const TRACKS = [
   { id:'t9', b:2, len:5000, diff:8, seed:3309, el:'Capitulation', en:'Capitulation', par:77.16 },
   // special: a whole track of corkscrews, one after another (start, length, full turns, direction)
   { id:'t10', b:2, len:3400, diff:1, seed:4110, el:'Corkscrew Run', en:'Corkscrew Run', par:53.17, special:true, sparse:true,
-    twists: [[500, 400, 1, 1], [1000, 380, 1, -1], [1480, 640, 2, 1], [2220, 320, 1, -1], [2640, 420, 1, 1]] }
+    twists: [[500, 400, 1, 1], [1000, 380, 1, -1], [1480, 640, 2, 1], [2220, 320, 1, -1], [2640, 420, 1, 1]] },
+  // special: the whole road on a viaduct high above a canyon, no guard rails, sharp corners; the red ones need the brake.
+  // S = straight [length, climb], C = corner [radius, degrees, 1 left / -1 right]
+  { id:'t11', b:1, len:3700, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:68, special:true, sparse:true, bridge:true,
+    layout: [['S', 200], ['C', 90, 70, 1], ['S', 260, 6], ['C', 45, 110, -1], ['S', 300, -6], ['C', 80, 60, 1], ['C', 80, 60, -1], ['S', 240],
+      ['C', 38, 160, 1], ['S', 340, 8], ['C', 60, 90, -1], ['S', 200], ['C', 100, 50, 1], ['S', 220, -8], ['C', 36, 150, -1], ['S', 280],
+      ['C', 50, 90, 1], ['C', 85, 70, -1]] }
 ];
 /* daily track: a new road every UTC day, the same for everyone */
 const DAILY_LEN = 3600, DAILY_BONUS = 50, MONTHS = { el: ['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'], en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] };
@@ -1322,7 +1330,24 @@ function addPiece(len, kT, dy){
     pushSample(k, y0 + dy * (-Math.cos(i / n * Math.PI) / 2 + .5));
   }
 }
+/* ---- Skyway (track 11): a viaduct with no guard rails. Corners grip up to BR_GRIP m/s^2 sideways; faster than that the car
+   slides outwards, and past the edge of the deck it falls. Corners slower than ~200 km/h are red and signed with their speed. ---- */
+const BR_GRIP = 44, BR_SLIDE = .5, BR_DEPTH = 70, BR_EDGE = ROAD_HALF + .1, BR_DEC = MAXV / 1.35, FALL_DUR = 1.5;
+let brTestNoBrake = false, BRC = [], fallT = 0, fallD = 0, blinkT = 0, brCapS = 0, brCapV = 0, brFalls = 0, brWarned = null, brHint = false;
+const BRIDGE = () => mode === 'track' && !!TR && !!TR.bridge;
+function genBridge(){
+  const s = gen.n * STEP;
+  if (s < 260) { addPiece(260, 0, 0); return; }
+  const p = TR.layout[gen.li++];
+  if (!p) { addPiece(400, 0, 0); return; }
+  if (p[0] === 'S') { addPiece(p[1], 0, p[2] || 0); return; }
+  const [, R, deg, dir] = p, len = deg * Math.PI / 180 * R / .75, vs = Math.sqrt(BR_GRIP * R);   // entry and exit ramps make up a quarter each, so the turn is 3/4 of len at full curvature
+  BRC.push({ s0: s, s1: s + Math.round(len / STEP) * STEP, dir, R, vs, brake: vs < MAXV * .83, kmh: Math.floor(vs * 3.6 / 10) * 10 });
+  addPiece(len, dir / R, 0);
+}
+const brCorner = (s, before, after) => BRC.find(c => s >= c.s0 - before && s <= c.s1 + after);
 function genPiece(){
+  if (BRIDGE()) { genBridge(); return; }
   const s = gen.n * STEP;
   if (s < 260) { addPiece(260, 0, 0); return; }
   const lvl = mode === 'track' ? TR.diff * .8 : Math.min(6, Math.floor(s / CP_LEN)), kmax = 1 / 300 + lvl * .0005, kmin = 1 / 700;
@@ -1354,6 +1379,7 @@ const twist = { roll: 0, lift: 0 };
 const halfTurns = (t, n) => { let r = 0; for (let k = 0; k < 2 * n; k++) r += smooth(clamp((t * 2 * n - k) / .8, 0, 1)); return Math.PI * r; };
 function twistAt(s){
   twist.roll = 0; twist.lift = 0;
+  if (BRIDGE()) return twist;   // no corkscrews on the viaduct
   if (TR && TR.twists) {   // a track with its own corkscrews: the road stays up in the air for the whole run of them
     const L = TR.twists, a0 = L[0][0], z = L[L.length - 1], a1 = z[0] + z[1];
     twist.lift = TW_LIFT * smooth(clamp((s - (a0 - TW_RAMP)) / TW_RAMP, 0, 1)) * smooth(clamp((a1 + TW_RAMP - s) / TW_RAMP, 0, 1));
@@ -1393,9 +1419,67 @@ function pushTri(pos, colA, a, b, c, cl){
   const ny = uz * vx - ux * vz; const P = ny >= 0 ? [a, b, c] : [a, c, b];
   for (const p of P) { pos.push(p[0], p[1], p[2]); colA.push(cl.r, cl.g, cl.b); }
 }
+/* Skyway pieces: piers down to the canyon floor, chevron boards on the outside of every corner, and a speed gantry before the red ones */
+const BR_TOWER = new THREE.BoxGeometry(1.2, BR_DEPTH + 10, 1.2).translate(0, -(BR_DEPTH + 10) / 2, 0);
+const BR_PIER = new THREE.BoxGeometry(1, 1, 1).translate(0, -.5, 0), BR_BEAM = new THREE.BoxGeometry(1, 1, 1).translate(0, -.5, 0);
+const BR_PANEL = new THREE.PlaneGeometry(1.8, 1.3), BR_POST = new THREE.BoxGeometry(.14, 1.1, .14).translate(0, .55, 0);
+function chevronTex(hex, left){
+  return canvasTex(128, 96, (g, w, h) => {
+    g.fillStyle = '#120c24'; rrect(g, 2, 2, w - 4, h - 4, 10); g.fill();
+    g.strokeStyle = hex; g.lineWidth = 4; rrect(g, 4, 4, w - 8, h - 8, 9); g.stroke();
+    g.fillStyle = hex;
+    for (const x0 of [30, 70]) { g.beginPath(); const sx = left ? -1 : 1, cx = left ? w - x0 : x0;
+      g.moveTo(cx - sx * 14, 16); g.lineTo(cx + sx * 12, h / 2); g.lineTo(cx - sx * 14, h - 16); g.lineTo(cx - sx * 2, h - 16); g.lineTo(cx + sx * 24, h / 2); g.lineTo(cx - sx * 2, 16); g.closePath(); g.fill(); }
+  });
+}
+const BR_CHEV = {}; for (const [k, hex] of [['y', '#ffd04a'], ['r', '#ff3a5c']]) for (const lr of ['L', 'R'])
+  BR_CHEV[k + lr] = new THREE.MeshBasicMaterial({ map: chevronTex(hex, lr === 'L'), color: new THREE.Color(1.6, 1.6, 1.6), toneMapped: false, side: THREE.DoubleSide });
+const brSignMats = {};
+function brSignMat(kmh){
+  const key = lang + kmh;
+  if (!brSignMats[key]) brSignMats[key] = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, color: new THREE.Color(1.5, 1.5, 1.5), map: canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#120c24'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff3a5c'; for (let x = -40; x < w; x += 44) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 20, 0); g.lineTo(x + 34, 14); g.lineTo(x + 14, 14); g.fill(); g.beginPath(); g.moveTo(x, h); g.lineTo(x + 20, h); g.lineTo(x + 34, h - 14); g.lineTo(x + 14, h - 14); g.fill(); }
+    g.fillStyle = '#fff'; g.font = 'italic 900 58px ' + DF; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(T[lang].brake.toLocaleUpperCase(LOCALE[lang]), 26, h / 2 + 2);
+    g.fillStyle = '#ff3a5c'; g.beginPath(); g.arc(w - 74, h / 2, 50, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(w - 74, h / 2, 39, 0, TAU); g.fill();
+    g.fillStyle = '#120c24'; g.font = '900 38px ' + DF; g.textAlign = 'center'; g.fillText(String(kmh), w - 74, h / 2 + 2);
+  }) });
+  return brSignMats[key];
+}
+function buildBridgeBits(chunk, s0){
+  const grp = chunk.grp, V = new THREE.Vector3(), N = new THREE.Vector3(), piers = [], beams = [], panels = {}, posts = [];
+  const at = (s, dd, yaw, sx, sy, sz, yOff) => { roadAt(s, dd, V, N); V.y += yOff || 0; _e.set(0, tA.h + (yaw || 0), 0); _q.setFromEuler(_e); _s.set(sx, sy, sz); return _m.compose(V, _q, _s).clone(); };
+  for (let s = Math.ceil(s0 / 44) * 44; s < s0 + CHUNK; s += 44) {
+    roadAt(s, 0, V); const top = V.y - .7, hgt = top + BR_DEPTH + 4;
+    piers.push(at(s, 0, 0, 2.6, hgt, 3.4, -.7)); beams.push(at(s, 0, 0, 13.5, 1.3, 2.2, -.7));
+  }
+  for (const c of BRC) {
+    if (c.s1 < s0 - 10 || c.s0 - 40 > s0 + CHUNK) continue;
+    const sg = c.dir, mk = (c.brake ? 'r' : 'y') + (c.dir > 0 ? 'L' : 'R');
+    for (let s = c.s0 - 24; s < c.s1 - (c.s1 - c.s0) * .15; s += 9) {
+      if (s < s0 || s >= s0 + CHUNK) continue;
+      (panels[mk] = panels[mk] || []).push(at(s, sg * (ROAD_HALF + .3), Math.PI, 1, 1, 1, 1.75));
+      posts.push(at(s, sg * (ROAD_HALF + .3), 0, 1, 1, 1, 0));
+    }
+    if (c.brake) for (const back of [150, 75]) {
+      const s = c.s0 - back; if (s < s0 || s >= s0 + CHUNK) continue;
+      roadAt(s, 0, V); const g = new THREE.Group(); g.position.copy(V); g.rotation.y = tA.h;
+      for (const x of [-1, 1]) { const py = new THREE.Mesh(BR_POST, MAT.pylon); py.scale.set(2.2, 6.9, 2.2); py.position.set(x * (ROAD_HALF - .25), 0, 0); g.add(py); }
+      const bar = new THREE.Mesh(BR_BEAM, MAT.pylon); bar.scale.set(2 * ROAD_HALF, 4, .4); bar.position.set(0, 8.7, .05); g.add(bar);
+      const face = new THREE.Mesh(BR_SIGN_G, brSignMat(c.kmh)); face.position.set(0, 6.7, -.2); face.rotation.y = Math.PI; g.add(face);
+      grp.add(g);
+    }
+  }
+  const pim = instanced(BR_PIER, MAT.pylon, piers); if (pim) grp.add(pim);
+  const bim = instanced(BR_BEAM, MAT.deck, beams); if (bim) grp.add(bim);
+  for (const k in panels) { const im = instanced(BR_PANEL, BR_CHEV[k], panels[k]); if (im) grp.add(im); }
+  const qim = instanced(BR_POST, MAT.pylon, posts); if (qim) grp.add(qim);
+}
+const BR_SIGN_G = new THREE.PlaneGeometry(2 * ROAD_HALF - .9, (2 * ROAD_HALF - .9) / 4);
 function buildChunk(ci){
   const s0 = ci * CHUNK, b = biomeAt(s0), B = BIOMES[b], r = rngFrom((trackSeed * 31 + ci * 7919) >>> 0), grp = new THREE.Group();
-  const chunk = { ci, s0, b, grp, items: [], dispose: [] };
+  const chunk = { ci, s0, b, grp, items: [], dispose: [] }, BR = BRIDGE();
   // road ribbon
   const rows = CHUNK / STEP + 1, pos = new Float32Array(rows * 6), uv = new Float32Array(rows * 4), idx = [];
   const deckP = [], neonP = [], RV = new THREE.Vector3(), RN = new THREE.Vector3(), RV2 = new THREE.Vector3();
@@ -1404,7 +1488,7 @@ function buildChunk(ci){
     const s = s0 + j * STEP;
     for (let e = 0; e < 2; e++) { const d = e ? ROAD_HALF : -ROAD_HALF, k = j * 2 + e; roadAt(s, d, RV); pos[k * 3] = RV.x; pos[k * 3 + 1] = RV.y; pos[k * 3 + 2] = RV.z; uv[k * 2] = e ? 1 : 0; uv[k * 2 + 1] = s / 24; }
     if (j < rows - 1) { const a = j * 2, bb = a + 1, c = a + 2, dd = a + 3; idx.push(a, bb, c, bb, dd, c); }
-    if (j < rows - 1 && (inTwist(s) || inTwist(s + STEP))) {
+    if (j < rows - 1 && (BR || inTwist(s) || inTwist(s + STEP))) {
       const s2 = s + STEP, q = (ss, d, off) => edge(ss, d, off, new THREE.Vector3()).toArray();
       for (const [d1, d2, o1, o2] of [[-ROAD_HALF, ROAD_HALF, -.7, -.7], [-ROAD_HALF, -ROAD_HALF, 0, -.7], [ROAD_HALF, ROAD_HALF, 0, -.7]]) {   // deck underside and its two sides
         const A = q(s, d1, o1), B2 = q(s, d2, o2), C2 = q(s2, d1, o1), D2 = q(s2, d2, o2); deckP.push(...A, ...B2, ...C2, ...B2, ...D2, ...C2);
@@ -1416,14 +1500,15 @@ function buildChunk(ci){
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(deckP, 3)); dg.computeVertexNormals();
     grp.add(new THREE.Mesh(dg, MAT.deck)); chunk.dispose.push(dg);
     const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(neonP, 3));
-    grp.add(new THREE.Mesh(ng, MAT.twistNeon)); chunk.dispose.push(ng);
+    grp.add(new THREE.Mesh(ng, BR ? MAT.neon[b] : MAT.twistNeon)); chunk.dispose.push(ng);
   }
+  if (BR) buildBridgeBits(chunk, s0);
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
   const road = new THREE.Mesh(rg, MAT.road[b]); road.receiveShadow = true; grp.add(road); chunk.dispose.push(rg);
   // ground ribbon (low-poly patchwork)
   const OFF = [6.4, 7.8, 13, 22, 36, 60, 100, 170, 280], gp = [], gc = [], gcols = B.ground.map(col), shc = col(B.shoulder), jr = 2;
   const vtx = (j, c, sg) => { const s = s0 + j * STEP; trackAt(s, tA); const d = sg * OFF[c], gi = Math.round(s / STEP); let y = tA.y + groundDrop(OFF[c]); if (c >= 4) y += (hash3(gi, c, sg) - .35) * (c - 3) * 1.6; return [tA.x - Math.cos(tA.h) * d, y, tA.z + Math.sin(tA.h) * d]; };
-  for (const sg of [-1, 1]) for (let c = 0; c < OFF.length - 1; c++) for (let j = 0; j < rows - 1; j += jr) {
+  if (!BR) for (const sg of [-1, 1]) for (let c = 0; c < OFF.length - 1; c++) for (let j = 0; j < rows - 1; j += jr) {
     const j2 = Math.min(rows - 1, j + jr), a = vtx(j, c, sg), bq = vtx(j, c + 1, sg), cq = vtx(j2, c, sg), dq = vtx(j2, c + 1, sg), gi = Math.round((s0 + j * STEP) / STEP);
     const cl1 = c === 0 ? shc : gcols[(hash3(gi, c * 2, sg) * gcols.length) | 0], cl2 = c === 0 ? shc : gcols[(hash3(gi, c * 2 + 1, sg) * gcols.length) | 0];
     pushTri(gp, gc, a, bq, cq, cl1); pushTri(gp, gc, bq, dq, cq, cl2);
@@ -1432,17 +1517,17 @@ function buildChunk(ci){
   const ground = new THREE.Mesh(gg, MAT.ground); ground.receiveShadow = true; grp.add(ground); chunk.dispose.push(gg);
   // guard rails
   const rp = [];
-  for (const sg of [-1, 1]) for (let j = 0; j < rows - 1; j++) {
+  if (!BR) for (const sg of [-1, 1]) for (let j = 0; j < rows - 1; j++) {
     if (nearTwist(s0 + j * STEP) || nearTwist(s0 + j * STEP + STEP)) continue;
     const p = (jj, yy) => { const s = s0 + jj * STEP; trackAt(s, tA); const d = sg * RAIL_D; return [tA.x - Math.cos(tA.h) * d, tA.y + yy, tA.z + Math.sin(tA.h) * d]; };
     const a = p(j, .5), bq = p(j, .86), cq = p(j + 1, .5), dq = p(j + 1, .86); rp.push(...a, ...bq, ...cq, ...bq, ...dq, ...cq);
   }
   const railG = new THREE.BufferGeometry(); railG.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); railG.computeVertexNormals();
   grp.add(new THREE.Mesh(railG, MAT.rail[b])); chunk.dispose.push(railG);
-  const posts = []; for (let s = s0; s < s0 + CHUNK; s += 4) if (!nearTwist(s)) for (const sg of [-1, 1]) posts.push(placeMatrix(s, sg * (RAIL_D + .1), 0, [1, 1, 1], .04));
+  const posts = []; if (!BR) for (let s = s0; s < s0 + CHUNK; s += 4) if (!nearTwist(s)) for (const sg of [-1, 1]) posts.push(placeMatrix(s, sg * (RAIL_D + .1), 0, [1, 1, 1], .04));
   const pim = instanced(PROP.post, MAT.post, posts); if (pim) grp.add(pim);
   // props
-  const P = {}, add = (k, m) => { if (nearTwist(lastPropS)) return; (P[k] = P[k] || []).push(m); };   // nothing next to the corkscrew
+  const P = {}, add = (k, m) => { if (BR || nearTwist(lastPropS)) return; (P[k] = P[k] || []).push(m); };   // nothing next to the corkscrew
   const nearGate = s => (s % CP_LEN) < 30 || (s % CP_LEN) > CP_LEN - 10;
   if (B.props === 'bull') {
     for (let s = s0 + r() * 8; s < s0 + CHUNK; s += 10 + r() * 6) { const sg = r() < .5 ? -1 : 1; add('palm' + ((r() * 3) | 0), placeMatrix(s, sg * (11.4 + r() * 10), r() * TAU, [1, 1, 1].map(v => v * (.85 + r() * .35)))); }
@@ -1465,7 +1550,7 @@ function buildChunk(ci){
     if (k === 'lamp' || k === 'lampN') { const h = instanced(lampHeadGeo, k === 'lampN' ? MAT.lampHeadNight : MAT.lampHead, P[k]); if (h) grp.add(h); }
   }
   // billboards
-  if (r() < (B.night ? .9 : .6) && !nearTwist(s0 + CHUNK / 2) && !nearTwist(s0 + 40) && !nearTwist(s0 + CHUNK - 40)) {
+  if (!BR && r() < (B.night ? .9 : .6) && !nearTwist(s0 + CHUNK / 2) && !nearTwist(s0 + 40) && !nearTwist(s0 + CHUNK - 40)) {
     const s = s0 + 40 + r() * (CHUNK - 80), sg = r() < .5 ? -1 : 1, ti = (r() * 5) | 0, mat = MAT.board[ti + (B.night ? 5 : 0)];
     const bw = 9, bh = 4.5, base = worldAt(s, sg * 13.4, new THREE.Vector3()), yaw = tA.h + Math.PI + sg * .35;
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), mat); panel.position.copy(base).add(new THREE.Vector3(0, 5.2 + bh / 2 + groundDrop(13.4), 0)); panel.rotation.y = yaw; grp.add(panel);
@@ -1483,6 +1568,7 @@ function buildChunk(ci){
     const g = new THREE.Group(); g.position.copy(base); g.rotation.y = h;
     for (const sg of [-1, 1]) { const py = new THREE.Mesh(new THREE.BoxGeometry(1.2, 8, 1.2), MAT.pylon); py.position.set(-sg * 9.8, 4, 0); py.castShadow = true; g.add(py); const n2 = new THREE.Mesh(new THREE.BoxGeometry(.16, 6.6, 1.24), neon); n2.position.set(-sg * 8.4 + sg * .62, 3.8, 0); g.add(n2); }
     const bar = new THREE.Mesh(new THREE.BoxGeometry(20.8, 2.7, .6), MAT.pylon); bar.position.set(0, 7.6, 0); g.add(bar);
+    if (BR) for (const sg of [-1, 1]) { const tw = new THREE.Mesh(BR_TOWER, MAT.pylon); tw.position.set(-sg * 9.8, 0, 0); g.add(tw); }   // on the viaduct the gate stands on towers from the canyon floor
     const face = new THREE.Mesh(new THREE.PlaneGeometry(20.2, 2.72), banner); face.position.set(0, 7.6, -.32); face.rotation.y = Math.PI; g.add(face);
     grp.add(g);
   }
@@ -1601,7 +1687,8 @@ const kmh = () => Math.round(v * 3.6);
 
 function reset(seed){
   for (const [, ch] of chunks) freeChunk(ch); chunks.clear();
-  TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0;
+  TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0; gen.li = 0; BRC = [];
+  fallT = 0; blinkT = 0; brCapS = 0; brWarned = null; if (brHint) { brHint = false; $('bB').classList.remove('hint'); }
   trackSeed = seed; RG = rngFrom(seed); RT = rngFrom((seed ^ 0x5bd1e995) >>> 0);
   finishS = mode === 'track' ? 60 + TR.len : Infinity; raceT = 0; result = null;
   for (const c of cars) c.mesh.visible = false; cars = []; spawnS = 140;
@@ -1636,7 +1723,8 @@ function manageTraffic(dt){
     let near = null; for (const c of cars) if (Math.abs(c.s - spawnS) < 66 && (!near || c.s > near.s)) near = c;
     if (near) { spawnS = near.s + 70; continue; }
     const inTw = nearTwist(sP + (spawnS - sP) * 1.9);   // roughly where you will catch this row up
-    const dbl = RT() < .05 + lvl * .02 && !inTw;
+    if (BRIDGE() && brCorner(sP + (spawnS - sP) * 1.9, 70, 30)) { spawnS += 30; continue; }
+    const dbl = RT() < .05 + lvl * .02 && !inTw && !BRIDGE();
     if (dbl) {
       let pair = null;
       for (let k = 0; k < 8 && !pair; k++) {
@@ -1646,7 +1734,7 @@ function manageTraffic(dt){
       if (pair) { addCar(pair[0], spawnS); addCar(pair[1], spawnS + (RT() - .5) * 4); lastFree = pair[2]; }
       else { addCar((RT() * 4) | 0, spawnS); lastFree = []; }
     } else { addCar((RT() * 4) | 0, spawnS); lastFree = []; }
-    spawnS += Math.max(70, 90 + RT() * 60 - lvl * 3) + (mode === 'track' && TR.sparse ? 70 : 0) + (inTw ? 50 : 0);
+    spawnS += Math.max(70, 90 + RT() * 60 - lvl * 3) + (mode === 'track' && TR.sparse ? 70 : 0) + (inTw ? 50 : 0) + (BRIDGE() ? 150 : 0);
   }
 }
 function emit(x, y, vx, vy, life, c, size, type){ if (parts.length > 260) parts.shift(); parts.push({ x, y, vx, vy, life, max: life, col: c, size, type: type || 'dot' }); }
@@ -2173,12 +2261,46 @@ function chaseWarnInfo(){
   let near = null; for (const c of chasers) { const g = sP - c.s; if (g > PLEN && (!near || g < near.g)) near = { g, side: Math.sign(c.d - d) }; }
   return near;
 }
+/* Skyway: sliding, the brake hint, falling off and coming back */
+function brBotBrake(){
+  for (const c of BRC) { if (c.s1 < sP) continue; const dd = c.s0 - sP; if (dd > 400) break;
+    if (v > c.vs * .96 && dd < (v * v - c.vs * c.vs * .9) / (2 * BR_DEC) + 14) return true; }
+  return false;
+}
+function brSlideFx(ex, sg){
+  shake = Math.max(shake, Math.min(.18, ex * .004));
+  if (Math.random() < .7) { const [x, y] = playerScreen(0), kk = fx.width / 400;
+    for (const o of [-1, 1]) emit(x + o * 30 * kk, y + 8 * kk, (Math.random() - .5) * 120 * kk + sg * 60 * kk, (40 + Math.random() * 90) * kk, .55, 'rgba(225,225,235,.5)', (6 + Math.random() * 7) * kk, 'dust'); }
+  scrapeT -= 1 / 60; if (scrapeT <= 0) { scrapeT = .16; noise(.16, 1700 + Math.random() * 500, .05); }
+}
+function brHintTick(){
+  let on = false;
+  for (const c of BRC) { if (!c.brake || c.s1 < sP) continue; const dd = c.s0 - sP; if (dd > 260) break;
+    if (v > c.vs * 1.03 && dd < (v * v - c.vs * c.vs) / (2 * BR_DEC) + 50) on = true;
+    if (brWarned !== c && dd < 170 && v > c.vs * 1.05) { brWarned = c; flash(T[lang].brake.toLocaleUpperCase(LOCALE[lang]), c.kmh + ' km/h', 'warm'); tone(520, .1, 'square', .05); tone(520, .1, 'square', .05, 0, .16); }
+    break; }
+  if (on !== brHint) { brHint = on; $('bB').classList.toggle('hint', on); }
+}
+function brFall(){
+  fallT = FALL_DUR; fallD = d; brFalls++; v = 0; nitroTime = 0; shake = .35; releaseAll();
+  if (brHint) { brHint = false; $('bB').classList.remove('hint'); }
+  flash(T[lang].fell, T[lang].fellSub.replace('{b}', T[lang].brake.toLocaleUpperCase(LOCALE[lang])), 'warm');
+  tone(700, 1.2, 'sawtooth', .05, 70); noise(.5, 500, .12, 'lowpass');
+  try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch (e) {}
+}
+function brRespawn(){
+  // back on the deck: before the corner you fell from, so it cannot be cut short, at a speed that holds it
+  const c = brCorner(sP, 20, 40);
+  if (c) { sP = Math.max(60, c.s0 - 12); brCapS = c.s1 + 10; brCapV = c.vs * .9; }
+  d = Math.sign(fallD || 1) * LANES[2]; dCam = d; steer = 0; v = MAXV * .4; hitT = 1.4; blinkT = 1.4; flyT = 0; flyH = 0;
+  for (let i = cars.length - 1; i >= 0; i--) if (Math.abs(cars[i].s - sP) < 60) { cars[i].mesh.visible = false; cars.splice(i, 1); }
+}
 function update(dt){
   tNow += dt;
   let inL = keys.left || touch.left, inR = keys.right || touch.right, inGas = keys.gas || touch.gas || autoGas, inBrake = keys.brake || touch.brake;
   if (state === 'garage') { v = 0; updateFx(dt, 0); return; }
   if (state === 'menu') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = v < MAXV * .78; inBrake = false; }
-  if (bot && state === 'race') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = true; inBrake = false; if (mode === 'chase' && chasers.some(c => Math.abs(sP - c.s) < 30)) fireNitro(); if (mode === 'chase' && chasers.some(c => c.phase === 'block' && c.s - sP > 4 && c.s - sP < 22 && Math.abs(c.d - d) < 1.8)) fireFly(); }
+  if (bot && state === 'race') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = true; inBrake = BRIDGE() && !brTestNoBrake && brBotBrake(); if (mode === 'chase' && chasers.some(c => Math.abs(sP - c.s) < 30)) fireNitro(); if (mode === 'chase' && chasers.some(c => c.phase === 'block' && c.s - sP > 4 && c.s - sP < 22 && Math.abs(c.d - d) < 1.8)) fireFly(); }
   if (state === 'ending') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = inBrake = false; }
   braking = inBrake && state === 'race';
   if (state === 'count') {
@@ -2190,6 +2312,16 @@ function update(dt){
     if (countT <= 0) { state = 'race'; setUI(); }
     updateFx(dt, 0); updateChunks(sP); return;
   }
+  const BR = BRIDGE();
+  if (fallT > 0) {
+    fallT -= dt; v = 0; steer = 0; braking = false;
+    if (state === 'race' && mode === 'track') { raceT += dt; timeLeft = starTimes(TR)[0] - raceT; rvTick(dt); }
+    manageTraffic(dt); updateChunks(sP); engineTick(false);
+    if (fallT <= 0) brRespawn();
+    if (state === 'race' && timeLeft <= 0) endRace(false);
+    updateFx(dt, 0); return;
+  }
+  if (blinkT > 0) blinkT -= dt;
   trackAt(sP + PLEN / 2, tA); const k = tA.k;
   const btnT = (inR ? 1 : 0) - (inL ? 1 : 0), human = state === 'race' && !bot;
   twistAt(sP + PLEN / 2); const tw = clamp(twist.lift / TW_LIFT, 0, 1);   // 0 on the road, 1 inside a corkscrew
@@ -2202,19 +2334,28 @@ function update(dt){
   steer += clamp(target - steer, -rate * dt, rate * dt);
   if (nitroTime > 0) nitroTime -= dt;
   // FLY: a rocket boost in the air, faster than nitro (about 420 km/h), easing back after touchdown
-  const air = flyT > 0 && flyH > .3, cap = air ? FLY_V : nitroTime > 0 ? NITRO_V : MAXV, pct = v / MAXV;
+  const air = flyT > 0 && flyH > .3, pct = v / MAXV;
+  let cap = air ? FLY_V : nitroTime > 0 ? NITRO_V : MAXV;
+  if (BR && brCapS > sP) cap = Math.min(cap, brCapV); else brCapS = 0;   // back on the deck after a fall: a safe speed until the corner is behind you
   if (inBrake && !air) v -= MAXV / 1.35 * dt;
   else if (air) { if (v < cap) v = Math.min(cap, v + MAXV * 1.5 * dt); }
   else if (inGas || nitroTime > 0) { if (v < cap) v = Math.min(cap, v + (nitroTime > 0 ? MAXV * .9 : MAXV / 3.4 * (1 - .6 * Math.min(1, pct))) * dt); }
   else v -= MAXV / 7 * dt;
   if (v > cap) v = Math.max(cap, v - MAXV * .45 * dt);
-  const offroad = Math.abs(d) > CURB + .2;
+  const offroad = !BR && Math.abs(d) > CURB + .2;
   if (offroad && !air && v > MAXV * .6) v = Math.max(MAXV * .6, v - MAXV * 1.2 * dt);
   v = clamp(v, 0, FLY_V);
   const sp = Math.min(1, v / MAXV);
   d += steer * dt * 10.4 * (byDrag ? 2 : 1) * (.55 + .45 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
   d += k * v * v * .026 * dt * (1 - tw);                        // bends push the car outwards; corkscrews do not
-  if (Math.abs(d) > X_MAX) {
+  if (BR) {
+    if (state === 'race') {
+      const ex = Math.abs(k) * v * v - BR_GRIP;
+      if (ex > 0) { d += Math.sign(k) * ex * BR_SLIDE * dt; brSlideFx(ex, Math.sign(k)); }   // too fast for the corner: the tyres let go and the car slides outwards
+      brHintTick();
+      if (Math.abs(d) > BR_EDGE) brFall();
+    } else d = clamp(d, -ROAD_HALF + 1, ROAD_HALF - 1);
+  } else if (Math.abs(d) > X_MAX) {
     d = Math.sign(d) * X_MAX;
     if (v > MAXV * .2 && state === 'race') {
       v -= v * 1.3 * dt * (1 - .7 * tw); shake = Math.max(shake, .12);
@@ -2228,7 +2369,7 @@ function update(dt){
     emit(x + (Math.random() - .5) * 80 * kk, y + 10 * kk, (Math.random() - .5) * 200 * kk, (60 + Math.random() * 160) * kk, .5, nb ? 'rgba(130,130,190,.5)' : 'rgba(225,200,170,.55)', (5 + Math.random() * 6) * kk, 'dust');
   }
   const s0 = sP; sP += v * dt;
-  updateChunks(sP); trimTrack(sP - 120);
+  updateChunks(sP); trimTrack(sP - 400);
   manageTraffic(dt);
   updateFly(dt);
   if (state === 'race') {
@@ -2335,6 +2476,12 @@ function render(dt){
   trackAt(sP + PLEN / 2, tA);
   const yaw = clamp(-steer * .14 - tA.k * 20 * sp, -.35, .35);
   placeCar(player, sP, d, PLEN, yaw, steer * .03 * sp); const pN = carN.clone();
+  if (fallT > 0) {   // over the edge: the car tips outwards, drifts away from the deck and drops into the canyon
+    const ft = FALL_DUR - fallT, sg = Math.sign(fallD || 1), out = sg * (1.5 + 7 * ft);
+    player.position.x += -Math.cos(tA.h) * out; player.position.z += Math.sin(tA.h) * out; player.position.y -= 3 * ft + 15 * ft * ft;
+    player.rotation.z -= sg * Math.min(2.6, ft * 2.4); player.rotation.x += ft * .7;
+  }
+  player.visible = !(blinkT > 0 && Math.floor(blinkT * 12) % 2);
   player.position.addScaledVector(pN, Math.sin(tNow * 23) * .006 * sp + (Math.abs(d) > CURB + .2 && v > 5 && !flyH ? (Math.random() - .5) * .04 : 0));
   flyShadow.visible = flyH > 0;
   if (flyH > 0) { worldAt(sP + PLEN / 2, d, flyShadow.position); flyShadow.position.y += .06 + (twistAt(sP).lift > .01 && Math.abs(twist.roll) < .3 ? twist.lift : 0); flyShadow.rotation.y = tA.h; flyShadow.material.opacity = .55 * (1 - flyH / FLY_H * .45); const sc = 1 + flyH / FLY_H * .5; flyShadow.scale.set(sc, 1, sc); }
@@ -2367,6 +2514,7 @@ function render(dt){
   roadAt(sP + C[2], dCam * .8, camLook, nB); camLook.addScaledVector(nB, C[3] + flyH * (.3 + .35 * lt));
   camera.up.copy(nA).add(nB).normalize();
   if (shake > 0) { const a = shake * .25; camPos.x += (Math.random() - .5) * a; camPos.y += (Math.random() - .5) * a; }
+  if (fallT > 0) camLook.lerp(player.position, clamp((FALL_DUR - fallT) * 1.6, 0, .7));   // the camera watches the car go down
   camera.position.copy(camPos); camera.lookAt(camLook); camera.rotateZ(-lean);
   if (state === 'garage') {
     camera.up.set(0, 1, 0);
@@ -2383,6 +2531,7 @@ function render(dt){
   // sky & far scenery follow the camera
   sky.position.copy(camera.position);
   let minY = 1e9; for (let i = 0; i < TS.y.length; i += 8) minY = Math.min(minY, TS.y[i]);
+  if (BRIDGE()) minY = -BR_DEPTH;   // the viaduct: the canyon floor is far below
   far.position.set(camera.position.x, minY - 2, camera.position.z);
   baseGround.position.set(camera.position.x, minY - 2.6, camera.position.z);
   // sun light follows player
@@ -3200,6 +3349,14 @@ const RV_TXT = {
     pickTrack:'Parkur', waitHost:'Yarışı ev sahibi başlatacak.', need2:'En az bir oyuncu daha gerekli.', invite:'Rollway’de benimle yarış! Kod: {c}', challengeText:'Rollway süremi geç: {tr} parkurunda {t}', leave:'Çık', again:'Odaya dön', live:'CANLI', noPause:'Canlı yarışta duraklatma yok.', livePause:'Yarış canlı ve durmuyor. Diğerleri yarışmaya devam ediyor.', keepRacing:'Devam et', quitRace:'Yarıştan çık' }
 };
 for (const l of LANGS) Object.assign(T[l], RV_TXT[l] || {});
+const BR_TXT = {
+  el: { fell:'ΕΠΕΣΕΣ', fellSub:'Πάτα {b} πριν τις κόκκινες στροφές' }, en: { fell:'YOU FELL', fellSub:'Hold {b} before the red corners' },
+  es: { fell:'TE CAÍSTE', fellSub:'Mantén {b} antes de las curvas rojas' }, pt: { fell:'VOCÊ CAIU', fellSub:'Segure {b} antes das curvas vermelhas' },
+  de: { fell:'ABGESTÜRZT', fellSub:'Vor roten Kurven {b} halten' }, fr: { fell:'CHUTE', fellSub:'Maintenez {b} avant les virages rouges' },
+  tr: { fell:'DÜŞTÜN', fellSub:'Kırmızı virajlardan önce {b} bas' } };
+for (const l of LANGS) Object.assign(T[l], BR_TXT[l] || BR_TXT.en);
+Object.defineProperty(window.__bullrun, 'brNoBrake', { set: x => { brTestNoBrake = !!x; } });
+Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint }) });
 const RT_ = () => T[lang];
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '');
 

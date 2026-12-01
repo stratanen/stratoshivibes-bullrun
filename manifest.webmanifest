@@ -1,7 +1,7 @@
 {
   "name": "Rollway",
   "short_name": "Rollway",
-  "description": "Neon arcade racing with corkscrew roads. Ten tracks, an endless run, Liquidation Chase and a garage.",
+  "description": "Neon arcade racing with corkscrew roads. Eleven tracks, an endless run, Liquidation Chase and a garage.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

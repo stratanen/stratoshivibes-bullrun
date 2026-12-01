@@ -2367,7 +2367,7 @@ function update(dt){
   if (dragMode && DRAG.id != null && human) { const e = clamp(DRAG.d0 + (DRAG.x - DRAG.x0) * dragScale(), -X_MAX, X_MAX) - d; dragT = Math.abs(e) < .05 ? 0 : clamp(e * 2.6, -1, 1); }
   const target = btnT !== 0 ? btnT : dragT !== 0 ? dragT : tiltMode && TILT.seen && human ? TILT.val : 0;
   const byDrag = btnT === 0 && DRAG.id != null && dragMode && human;   // under the thumb the car answers at once and moves twice as fast, so it keeps up with the finger
-  const rate = byDrag ? 30 : target === 0 ? 12 : (steer !== 0 && Math.sign(target) !== Math.sign(steer) ? 18 : 11);
+  const rate = byDrag ? 30 : target === 0 ? 18 : (steer !== 0 && Math.sign(target) !== Math.sign(steer) ? 30 : 20);   // sharp: full lock in about 0.05 s
   steer += clamp(target - steer, -rate * dt, rate * dt);
   if (nitroTime > 0) nitroTime -= dt;
   // FLY: a rocket boost in the air, faster than nitro (about 420 km/h), easing back after touchdown
@@ -2384,7 +2384,7 @@ function update(dt){
   if (offroad && !air && v > MAXV * .6) v = Math.max(MAXV * .6, v - MAXV * 1.2 * dt);
   v = clamp(v, 0, FLY_V);
   const sp = Math.min(1, v / MAXV);
-  d += steer * dt * 10.4 * (byDrag ? 2 : 1) * (.55 + .45 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
+  d += steer * dt * 12.5 * (byDrag ? 2 : 1) * (.7 + .3 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
   d += k * v * v * .026 * dt * (1 - tw);                        // bends push the car outwards; corkscrews do not
   driftTick(dt, k, air, inBrake);
   if (BR) {

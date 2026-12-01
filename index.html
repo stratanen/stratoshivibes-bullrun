@@ -1335,7 +1335,7 @@ function addPiece(len, kT, dy){
 }
 /* ---- Skyway (track 11): a viaduct with no guard rails. Corners grip up to BR_GRIP m/s^2 sideways; faster than that the car
    slides outwards, and past the edge of the deck it falls. Corners slower than ~200 km/h are red and signed with their speed. ---- */
-const BR_GRIP = 44, BR_SLIDE = .5, BR_DEPTH = 70, BR_EDGE = ROAD_HALF + .1, BR_DEC = MAXV / 1.35, FALL_DUR = 1.5;
+const BR_GRIP = 44, BR_SLIDE = .25, BR_DEPTH = 70, BR_EDGE = ROAD_HALF + .1, BR_DEC = MAXV / 1.35, FALL_DUR = 1.5;
 let brTestNoBrake = false, BRC = [], fallT = 0, fallD = 0, blinkT = 0, brCapS = 0, brCapV = 0, brFalls = 0, brWarned = null, brHint = false;
 const BRIDGE = () => mode === 'track' && !!TR && !!TR.bridge;
 function genBridge(){
@@ -2385,12 +2385,12 @@ function update(dt){
   v = clamp(v, 0, FLY_V);
   const sp = Math.min(1, v / MAXV);
   d += steer * dt * 12.5 * (byDrag ? 2 : 1) * (.7 + .3 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
-  d += k * v * v * .026 * dt * (1 - tw);                        // bends push the car outwards; corkscrews do not
+  d += k * v * v * .026 * dt * (1 - tw) * (BR ? .45 : 1);       // bends push the car outwards (gently on Skyway, where the slide does the rest); corkscrews do not
   driftTick(dt, k, air, inBrake);
   if (BR) {
     if (state === 'race') {
       const ex = Math.abs(k) * v * v - BR_GRIP * (1 + .12 * drift);   // drifting holds the line a little better
-      if (ex > 0) { d += Math.sign(k) * ex * BR_SLIDE * dt; brSlideFx(ex, Math.sign(k)); }   // too fast for the corner: the tyres let go and the car slides outwards
+      if (ex > 0) { d += Math.sign(k) * ex * (BR_SLIDE + .006 * ex) * dt;   /* a little too fast drifts wide gently, far too fast throws you off */ brSlideFx(ex, Math.sign(k)); }   // too fast for the corner: the tyres let go and the car slides outwards
       brHintTick();
       if (Math.abs(d) > BR_EDGE) brFall();
     } else d = clamp(d, -ROAD_HALF + 1, ROAD_HALF - 1);

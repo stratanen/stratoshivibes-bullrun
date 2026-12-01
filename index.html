@@ -872,10 +872,12 @@ const TRACKS = [
     twists: [[500, 400, 1, 1], [1000, 380, 1, -1], [1480, 640, 2, 1], [2220, 320, 1, -1], [2640, 420, 1, 1]] },
   // special: the whole road on a viaduct high above a canyon, no guard rails, sharp corners; the red ones need the brake.
   // S = straight [length, climb], C = corner [radius, degrees, 1 left / -1 right]
-  { id:'t11', b:1, len:3700, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:68, special:true, sparse:true, bridge:true,
+  { id:'t11', b:1, len:7100, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:129, special:true, sparse:true, bridge:true,
     layout: [['S', 200], ['C', 90, 70, 1], ['S', 260, 6], ['C', 45, 110, -1], ['S', 300, -6], ['C', 80, 60, 1], ['C', 80, 60, -1], ['S', 240],
       ['C', 38, 160, 1], ['S', 340, 8], ['C', 60, 90, -1], ['S', 200], ['C', 100, 50, 1], ['S', 220, -8], ['C', 36, 150, -1], ['S', 280],
-      ['C', 50, 90, 1], ['C', 85, 70, -1]] }
+      ['C', 50, 90, 1], ['C', 85, 70, -1], ['S', 240], ['C', 40, 140, 1], ['S', 300, 6], ['C', 75, 70, -1], ['C', 75, 70, 1], ['S', 260, -6],
+      ['C', 34, 170, -1], ['S', 360, 8], ['C', 55, 100, 1], ['S', 220], ['C', 95, 60, -1], ['C', 95, 60, 1], ['S', 300, -8], ['C', 42, 130, -1],
+      ['S', 260], ['C', 65, 80, 1], ['C', 110, 60, -1]] }
 ];
 /* daily track: a new road every UTC day, the same for everyone */
 const DAILY_LEN = 3600, DAILY_BONUS = 50, MONTHS = { el: ['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'], en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] };
@@ -930,6 +932,7 @@ if (PLAY) {
 let PROG = readJSON('bullrun_prog') || {};
 const saveProg = () => store.set('bullrun_prog', JSON.stringify(PROG));
 if (!store.get('bullrun_v2')) { for (const k in PROG) if (PROG[k]) delete PROG[k].b; saveProg(); store.set('bullrun_v2', '1'); }
+if (!store.get('bullrun_t11v2')) { delete PROG.t11; try { localStorage.removeItem('bullrun_gh_t11'); } catch (e) {} store.set('bullrun_t11v2', '1'); saveProg(); }   // Skyway grew from 3.7 to 7.1 km
 const starsOf = id => (PROG[id] && PROG[id].s) || 0;
 const starTotal = () => TRACKS.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = i => true;   // every track is open from the start
@@ -1688,7 +1691,7 @@ const kmh = () => Math.round(v * 3.6);
 function reset(seed){
   for (const [, ch] of chunks) freeChunk(ch); chunks.clear();
   TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0; gen.li = 0; BRC = [];
-  fallT = 0; blinkT = 0; brCapS = 0; brWarned = null; if (brHint) { brHint = false; $('bB').classList.remove('hint'); }
+  fallT = 0; blinkT = 0; brCapS = 0; brWarned = null; drift = 0; driftT = 0; driftBoostT = 0; if (brHint) { brHint = false; $('bB').classList.remove('hint'); }
   trackSeed = seed; RG = rngFrom(seed); RT = rngFrom((seed ^ 0x5bd1e995) >>> 0);
   finishS = mode === 'track' ? 60 + TR.len : Infinity; raceT = 0; result = null;
   for (const c of cars) c.mesh.visible = false; cars = []; spawnS = 140;
@@ -2261,6 +2264,29 @@ function chaseWarnInfo(){
   let near = null; for (const c of chasers) { const g = sP - c.s; if (g > PLEN && (!near || g < near.g)) near = { g, side: Math.sign(c.d - d) }; }
   return near;
 }
+/* Drift: take a hard corner at speed and the car drifts, tail out, with smoke from the rear tyres.
+   Only the sharp corners load the car enough, so in practice it happens on Skyway. Hold it 1.2 s for a short push on the exit. */
+function tyreSmoke(x, y, vx, kk){   // soft wisps from the same steam sprites as FLY, smaller and quicker
+  emit(x, y, vx, (10 + Math.random() * 40) * kk, .6 + Math.random() * .4, '', (7 + Math.random() * 6) * kk, 'steam');
+  const q = parts[parts.length - 1]; if (q) { q.rot = Math.random() * TAU; q.spin = (Math.random() - .5) * 1.6; q.img = STEAM[(Math.random() * 3) | 0]; }
+}
+let drift = 0, driftSg = 1, driftT = 0, driftBoostT = 0, driftSndT = 0;
+function driftTick(dt, k, air){
+  const load = Math.abs(k) * v * v, into = !((k > 0 && steer > .3) || (k < 0 && steer < -.3));   // anything but steering out of the corner
+  const tgt = state === 'race' && !air && into && load > 24 ? clamp((load - 20) / 30, 0, 1) : 0;
+  if (tgt > 0) driftSg = Math.sign(k);
+  drift += clamp(tgt - drift, -2.2 * dt, 3 * dt);
+  if (drift > .45) driftT += dt;
+  else if (drift < .15) {
+    if (driftT > 1.2 && state === 'race') { driftBoostT = 1.1; flash('DRIFT', '+' + driftT.toFixed(1) + ' s', 'cool'); tone(880, .09, 'triangle', .05); tone(1320, .12, 'triangle', .05, 0, .09); }
+    driftT = 0;
+  }
+  if (drift > .3) {
+    const [x, y] = playerScreen(0), kk = fx.width / 400;
+    if (Math.random() < .45) for (const o of [-1, 1]) tyreSmoke(x + o * 32 * kk, y + 16 * kk, driftSg * (30 + Math.random() * 70) * kk, kk);
+    driftSndT -= dt; if (driftSndT <= 0) { driftSndT = .14; noise(.17, 2300 + Math.random() * 400, .035 * drift); }
+  }
+}
 /* Skyway: sliding, the brake hint, falling off and coming back */
 function brBotBrake(){
   for (const c of BRC) { if (c.s1 < sP) continue; const dd = c.s0 - sP; if (dd > 400) break;
@@ -2270,7 +2296,7 @@ function brBotBrake(){
 function brSlideFx(ex, sg){
   shake = Math.max(shake, Math.min(.18, ex * .004));
   if (Math.random() < .7) { const [x, y] = playerScreen(0), kk = fx.width / 400;
-    for (const o of [-1, 1]) emit(x + o * 30 * kk, y + 8 * kk, (Math.random() - .5) * 120 * kk + sg * 60 * kk, (40 + Math.random() * 90) * kk, .55, 'rgba(225,225,235,.5)', (6 + Math.random() * 7) * kk, 'dust'); }
+    for (const o of [-1, 1]) tyreSmoke(x + o * 30 * kk, y + 12 * kk, sg * 70 * kk, kk); }
   scrapeT -= 1 / 60; if (scrapeT <= 0) { scrapeT = .16; noise(.16, 1700 + Math.random() * 500, .05); }
 }
 function brHintTick(){
@@ -2292,7 +2318,7 @@ function brRespawn(){
   // back on the deck: before the corner you fell from, so it cannot be cut short, at a speed that holds it
   const c = brCorner(sP, 20, 40);
   if (c) { sP = Math.max(60, c.s0 - 12); brCapS = c.s1 + 10; brCapV = c.vs * .9; }
-  d = Math.sign(fallD || 1) * LANES[2]; dCam = d; steer = 0; v = MAXV * .4; hitT = 1.4; blinkT = 1.4; flyT = 0; flyH = 0;
+  d = Math.sign(fallD || 1) * LANES[2]; dCam = d; steer = 0; v = MAXV * .4; hitT = 1.4; blinkT = 1.4; drift = 0; driftT = 0; flyT = 0; flyH = 0;
   for (let i = cars.length - 1; i >= 0; i--) if (Math.abs(cars[i].s - sP) < 60) { cars[i].mesh.visible = false; cars.splice(i, 1); }
 }
 function update(dt){
@@ -2336,6 +2362,7 @@ function update(dt){
   // FLY: a rocket boost in the air, faster than nitro (about 420 km/h), easing back after touchdown
   const air = flyT > 0 && flyH > .3, pct = v / MAXV;
   let cap = air ? FLY_V : nitroTime > 0 ? NITRO_V : MAXV;
+  if (driftBoostT > 0) { driftBoostT -= dt; if (!air && nitroTime <= 0) cap = MAXV * 1.07; }   // a good drift gives a short push on the way out
   if (BR && brCapS > sP) cap = Math.min(cap, brCapV); else brCapS = 0;   // back on the deck after a fall: a safe speed until the corner is behind you
   if (inBrake && !air) v -= MAXV / 1.35 * dt;
   else if (air) { if (v < cap) v = Math.min(cap, v + MAXV * 1.5 * dt); }
@@ -2348,9 +2375,10 @@ function update(dt){
   const sp = Math.min(1, v / MAXV);
   d += steer * dt * 10.4 * (byDrag ? 2 : 1) * (.55 + .45 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
   d += k * v * v * .026 * dt * (1 - tw);                        // bends push the car outwards; corkscrews do not
+  driftTick(dt, k, air);
   if (BR) {
     if (state === 'race') {
-      const ex = Math.abs(k) * v * v - BR_GRIP;
+      const ex = Math.abs(k) * v * v - BR_GRIP * (1 + .12 * drift);   // drifting holds the line a little better
       if (ex > 0) { d += Math.sign(k) * ex * BR_SLIDE * dt; brSlideFx(ex, Math.sign(k)); }   // too fast for the corner: the tyres let go and the car slides outwards
       brHintTick();
       if (Math.abs(d) > BR_EDGE) brFall();
@@ -2474,7 +2502,7 @@ function render(dt){
   // player
   const sp = v / MAXV;
   trackAt(sP + PLEN / 2, tA);
-  const yaw = clamp(-steer * .14 - tA.k * 20 * sp, -.35, .35);
+  const yaw = clamp(-steer * .14 - tA.k * 20 * sp, -.35, .35) + driftSg * drift * .55;   // drifting: the nose points into the corner, the tail swings out
   placeCar(player, sP, d, PLEN, yaw, steer * .03 * sp); const pN = carN.clone();
   if (fallT > 0) {   // over the edge: the car tips outwards, drifts away from the deck and drops into the canyon
     const ft = FALL_DUR - fallT, sg = Math.sign(fallD || 1), out = sg * (1.5 + 7 * ft);
@@ -3356,7 +3384,7 @@ const BR_TXT = {
   tr: { fell:'DÜŞTÜN', fellSub:'Kırmızı virajlardan önce {b} bas' } };
 for (const l of LANGS) Object.assign(T[l], BR_TXT[l] || BR_TXT.en);
 Object.defineProperty(window.__bullrun, 'brNoBrake', { set: x => { brTestNoBrake = !!x; } });
-Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint }) });
+Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint, drift, driftT }) });
 const RT_ = () => T[lang];
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '');
 

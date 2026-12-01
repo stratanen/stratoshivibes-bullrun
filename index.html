@@ -1873,7 +1873,7 @@ function mDrum(t, kind){
   g.gain.setValueAtTime(v0, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   s.connect(f); f.connect(g); g.connect(MUS.bus); s.start(t, Math.random() * .5); s.stop(t + d + .05);
 }
-// Liquidation Chase plays a recorded track ("Cold Nights" by nest-beatzofficial, Pixabay Content License), looped.
+// Liquidation Chase and Skyway play a recorded track ("Cold Nights" by nest-beatzofficial, Pixabay Content License), looped.
 // It loads the first time a chase starts; until then the built-in rock plays.
 const CHASE_TRACK = './music/chase.mp3';
 function loadChaseTrack(){
@@ -1894,8 +1894,9 @@ function chaseTrack(on){
 }
 function musicTick(){
   if (!AC || !MUS.bus) return;
-  if (mode === 'chase') loadChaseTrack();
-  chaseTrack(mode === 'chase' && (state === 'race' || state === 'count' || state === 'ending' || state === 'paused') && musicOn && !muted);
+  const rockOn = mode === 'chase' || BRIDGE();   // Skyway plays the Chase track too
+  if (rockOn) loadChaseTrack();
+  chaseTrack(rockOn && (state === 'race' || state === 'count' || state === 'ending' || state === 'paused') && musicOn && !muted);
   const racing = state === 'race' || state === 'count' || state === 'ending', on = musicOn && !muted && !document.hidden && state !== 'paused';
   const target = !on ? 0 : racing ? .34 : state === 'over' ? .2 : .24;
   if (Math.abs(target - MUS.level) > .001) { MUS.level = target; MUS.bus.gain.setTargetAtTime(target, AC.currentTime, .4); }
@@ -1905,7 +1906,7 @@ function musicTick(){
   const full = state === 'race' || state === 'ending';
   while (MUS.next < AC.currentTime + .4) {
     const t = MUS.next, st = MUS.step % 16;
-    if (st === 0) { MUS.bar++; const want = mode === 'chase' && racing ? 3 : curB; if (want !== MUS.song && (MUS.bar % 4 === 1 || want === 3 || MUS.song === 3)) { MUS.song = want; if (want === 3) MUS.bar = 0; } }
+    if (st === 0) { MUS.bar++; const want = rockOn && racing ? 3 : curB; if (want !== MUS.song && (MUS.bar % 4 === 1 || want === 3 || MUS.song === 3)) { MUS.song = want; if (want === 3) MUS.bar = 0; } }
     const S = SONGS[MUS.song], sd = 60 / S.bpm / 4;
     if (S.rock && MUS.chaseSrc) { MUS.next += sd; MUS.step++; continue; }   // the recorded track is playing
     if (S.rock) {
@@ -2271,14 +2272,24 @@ function tyreSmoke(x, y, vx, kk){   // soft wisps from the same steam sprites as
   const q = parts[parts.length - 1]; if (q) { q.rot = Math.random() * TAU; q.spin = (Math.random() - .5) * 1.6; q.img = STEAM[(Math.random() * 3) | 0]; }
 }
 let drift = 0, driftSg = 1, driftT = 0, driftBoostT = 0, driftSndT = 0;
-function driftTick(dt, k, air){
+function driftTick(dt, k, air, brk){
   const load = Math.abs(k) * v * v, into = !((k > 0 && steer > .3) || (k < 0 && steer < -.3));   // anything but steering out of the corner
-  const tgt = state === 'race' && !air && into && load > 24 ? clamp((load - 20) / 30, 0, 1) : 0;
-  if (tgt > 0) driftSg = Math.sign(k);
-  drift += clamp(tgt - drift, -2.2 * dt, 3 * dt);
-  if (drift > .45) driftT += dt;
+  const ok = state === 'race' && !air;
+  const tgt = ok && into && load > 24 ? clamp((load - 20) / 30, 0, 1) : 0;
+  const hand = ok && brk && Math.abs(steer) > .3 && v > MAXV * .4;   // brake + steer: kick the tail out on purpose
+  if (hand && drift < .9) driftSg = -Math.sign(steer); else if (tgt > 0) driftSg = Math.sign(k);
+  drift += clamp(Math.max(tgt, hand ? 1 : 0) - drift, -2.2 * dt, 3.5 * dt);
+  if (drift > .4) d -= driftSg * drift * 2.2 * dt * (v / MAXV);   // a drift turns the car in a little tighter
+  if (drift > .45 && Math.abs(k) > .004) driftT += dt;           // only drifting through a corner counts
   else if (drift < .15) {
-    if (driftT > 1.2 && state === 'race') { driftBoostT = 1.1; flash('DRIFT', '+' + driftT.toFixed(1) + ' s', 'cool'); tone(880, .09, 'triangle', .05); tone(1320, .12, 'triangle', .05, 0, .09); }
+    if (driftT > 1 && state === 'race') {
+      const gift = Math.min(15, Math.round(driftT * 3));   // tokens for a held drift: 1 s = 3, up to 15
+      tokens += gift; driftBoostT = 1.1;
+      flash('DRIFT', '+' + gift + ' ' + T[lang].tokUnit, 'cool');
+      const [x, y] = playerScreen(1.6), kk = fx.width / 400;
+      for (let i = 0; i < 14; i++) emit(x + (Math.random() - .5) * 40 * kk, y, (Math.random() - .5) * 520 * kk, -(250 + Math.random() * 450) * kk, .6, Math.random() < .5 ? '#a35cff' : '#14f0a0', 3.4 * kk, 'dot');
+      tone(880, .09, 'triangle', .06); tone(1320, .12, 'triangle', .06, 0, .09); tone(1760, .14, 'triangle', .05, 0, .18);
+    }
     driftT = 0;
   }
   if (drift > .3) {
@@ -2364,7 +2375,7 @@ function update(dt){
   let cap = air ? FLY_V : nitroTime > 0 ? NITRO_V : MAXV;
   if (driftBoostT > 0) { driftBoostT -= dt; if (!air && nitroTime <= 0) cap = MAXV * 1.07; }   // a good drift gives a short push on the way out
   if (BR && brCapS > sP) cap = Math.min(cap, brCapV); else brCapS = 0;   // back on the deck after a fall: a safe speed until the corner is behind you
-  if (inBrake && !air) v -= MAXV / 1.35 * dt;
+  if (inBrake && !air) v -= MAXV / 1.35 * dt * (drift > .4 ? .45 : 1);   // braking in a drift scrubs less speed
   else if (air) { if (v < cap) v = Math.min(cap, v + MAXV * 1.5 * dt); }
   else if (inGas || nitroTime > 0) { if (v < cap) v = Math.min(cap, v + (nitroTime > 0 ? MAXV * .9 : MAXV / 3.4 * (1 - .6 * Math.min(1, pct))) * dt); }
   else v -= MAXV / 7 * dt;
@@ -2375,7 +2386,7 @@ function update(dt){
   const sp = Math.min(1, v / MAXV);
   d += steer * dt * 10.4 * (byDrag ? 2 : 1) * (.55 + .45 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
   d += k * v * v * .026 * dt * (1 - tw);                        // bends push the car outwards; corkscrews do not
-  driftTick(dt, k, air);
+  driftTick(dt, k, air, inBrake);
   if (BR) {
     if (state === 'race') {
       const ex = Math.abs(k) * v * v - BR_GRIP * (1 + .12 * drift);   // drifting holds the line a little better
@@ -2502,7 +2513,7 @@ function render(dt){
   // player
   const sp = v / MAXV;
   trackAt(sP + PLEN / 2, tA);
-  const yaw = clamp(-steer * .14 - tA.k * 20 * sp, -.35, .35) + driftSg * drift * .55;   // drifting: the nose points into the corner, the tail swings out
+  const yaw = clamp(-steer * .14 - tA.k * 20 * sp, -.35, .35) + driftSg * drift * .8;   // drifting: the nose points into the corner, the tail swings out
   placeCar(player, sP, d, PLEN, yaw, steer * .03 * sp); const pN = carN.clone();
   if (fallT > 0) {   // over the edge: the car tips outwards, drifts away from the deck and drops into the canyon
     const ft = FALL_DUR - fallT, sg = Math.sign(fallD || 1), out = sg * (1.5 + 7 * ft);

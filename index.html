@@ -308,6 +308,7 @@ h3.lab{margin:4px 0 0}
  background:radial-gradient(60% 100% at 30% 100%,rgba(255,35,64,.45),transparent 70%),radial-gradient(60% 100% at 70% 100%,rgba(255,174,42,.38),transparent 70%)}
 .liqglow.on{opacity:1;animation:liqp .42s steps(2) infinite}
 .twtint{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:overlay}
+.tuntint{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse 70% 60% at 50% 48%,rgba(6,3,16,.1),rgba(6,3,16,.75))}
 @keyframes liqp{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(-40deg)}}
 @media (prefers-reduced-motion:reduce){.liqglow.on{animation:none}}
 .hud.chase #hTime{letter-spacing:.12em;color:#ffd0d6}
@@ -430,6 +431,7 @@ html.play:not(.gpbill) #tShop{display:none!important}
 <div class="flash" id="flash"></div>
 <div class="liqglow" id="liqGlow" aria-hidden="true"></div>
 <div class="twtint" id="twTint" aria-hidden="true"></div>
+<div class="tuntint" id="tunTint" aria-hidden="true"></div>
 <div class="count" id="count"></div>
 
 <div class="pad" id="pad" hidden>
@@ -871,13 +873,14 @@ const TRACKS = [
   { id:'t10', b:2, len:3400, diff:1, seed:4110, el:'Corkscrew Run', en:'Corkscrew Run', par:53.17, special:true, sparse:true,
     twists: [[500, 400, 1, 1], [1000, 380, 1, -1], [1480, 640, 2, 1], [2220, 320, 1, -1], [2640, 420, 1, 1]] },
   // special: the whole road on a viaduct high above a canyon, no guard rails, sharp corners; the red ones need the brake.
-  // S = straight [length, climb], C = corner [radius, degrees, 1 left / -1 right]
-  { id:'t11', b:1, len:7100, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:111, special:true, sparse:true, bridge:true,
-    layout: [['S', 200], ['C', 90, 70, 1], ['S', 260, 6], ['C', 45, 110, -1], ['S', 300, -6], ['C', 80, 60, 1], ['C', 80, 60, -1], ['S', 240],
-      ['C', 38, 160, 1], ['S', 340, 8], ['C', 60, 90, -1], ['S', 200], ['C', 100, 50, 1], ['S', 220, -8], ['C', 36, 150, -1], ['S', 280],
+  // S = straight [length, climb], T = tunnel through a mountain [length], C = corner [radius, degrees, 1 left / -1 right]
+  { id:'t11', b:1, len:9600, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:149, special:true, sparse:true, bridge:true,
+    layout: [['S', 200], ['C', 90, 70, 1], ['S', 260, 6], ['C', 45, 110, -1], ['T', 300], ['C', 80, 60, 1], ['C', 80, 60, -1], ['S', 240],
+      ['C', 38, 160, 1], ['T', 340], ['C', 60, 90, -1], ['S', 200], ['C', 100, 50, 1], ['S', 220, -8], ['C', 36, 150, -1], ['S', 280],
       ['C', 50, 90, 1], ['C', 85, 70, -1], ['S', 240], ['C', 40, 140, 1], ['S', 300, 6], ['C', 75, 70, -1], ['C', 75, 70, 1], ['S', 260, -6],
       ['C', 34, 170, -1], ['S', 360, 8], ['C', 55, 100, 1], ['S', 220], ['C', 95, 60, -1], ['C', 95, 60, 1], ['S', 300, -8], ['C', 42, 130, -1],
-      ['S', 260], ['C', 65, 80, 1], ['C', 110, 60, -1]] }
+      ['S', 260], ['C', 65, 80, 1], ['C', 110, 60, -1], ['S', 200], ['C', 70, 90, 1], ['T', 420], ['S', 120], ['C', 38, 150, -1],
+      ['S', 260, 6], ['C', 90, 70, 1], ['C', 90, 70, -1], ['S', 240], ['T', 300], ['C', 48, 120, 1], ['S', 300, -6], ['C', 120, 50, -1]] }
 ];
 /* daily track: a new road every UTC day, the same for everyone */
 const DAILY_LEN = 3600, DAILY_BONUS = 50, MONTHS = { el: ['Ιαν','Φεβ','Μαρ','Απρ','Μαΐ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'], en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] };
@@ -932,7 +935,7 @@ if (PLAY) {
 let PROG = readJSON('bullrun_prog') || {};
 const saveProg = () => store.set('bullrun_prog', JSON.stringify(PROG));
 if (!store.get('bullrun_v2')) { for (const k in PROG) if (PROG[k]) delete PROG[k].b; saveProg(); store.set('bullrun_v2', '1'); }
-if (!store.get('bullrun_t11v2')) { delete PROG.t11; try { localStorage.removeItem('bullrun_gh_t11'); } catch (e) {} store.set('bullrun_t11v2', '1'); saveProg(); }   // Skyway grew from 3.7 to 7.1 km
+if (!store.get('bullrun_t11v3')) { delete PROG.t11; try { localStorage.removeItem('bullrun_gh_t11'); } catch (e) {} store.set('bullrun_t11v3', '1'); saveProg(); }   // Skyway changed length (3.7, then 7.1, now 9.6 km): older bests do not compare
 const starsOf = id => (PROG[id] && PROG[id].s) || 0;
 const starTotal = () => TRACKS.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = i => true;   // every track is open from the start
@@ -1336,7 +1339,7 @@ function addPiece(len, kT, dy){
 /* ---- Skyway (track 11): a viaduct with no guard rails. Corners grip up to BR_GRIP m/s^2 sideways; faster than that the car
    slides outwards, and past the edge of the deck it falls. Corners slower than ~200 km/h are red and signed with their speed. ---- */
 const BR_GRIP = 60, BR_SLIDE = .2, BR_DEPTH = 70, BR_EDGE = ROAD_HALF + .1, BR_DEC = MAXV / 1.35, FALL_DUR = 1.5;
-let brTestNoBrake = false, BRC = [], fallT = 0, fallD = 0, blinkT = 0, brCapS = 0, brCapV = 0, brFalls = 0, brWarned = null, brHint = false;
+let BRT = [], brTunA = 0, brTestNoBrake = false, BRC = [], fallT = 0, fallD = 0, blinkT = 0, brCapS = 0, brCapV = 0, brFalls = 0, brWarned = null, brHint = false;
 const BRIDGE = () => mode === 'track' && !!TR && !!TR.bridge;
 function genBridge(){
   const s = gen.n * STEP;
@@ -1344,9 +1347,25 @@ function genBridge(){
   const p = TR.layout[gen.li++];
   if (!p) { addPiece(400, 0, 0); return; }
   if (p[0] === 'S') { addPiece(p[1], 0, p[2] || 0); return; }
+  if (p[0] === 'T') { BRT.push({ s0: s, s1: s + Math.round(p[1] / STEP) * STEP }); addPiece(p[1], 0, 0); return; }
   const [, R, deg, dir] = p, len = deg * Math.PI / 180 * R / .75, vs = Math.sqrt(BR_GRIP * 1.45 * R);   // the speed a full drift holds;   // entry and exit ramps make up a quarter each, so the turn is 3/4 of len at full curvature
   BRC.push({ s0: s, s1: s + Math.round(len / STEP) * STEP, dir, R, vs, brake: vs < MAXV * .92, kmh: Math.floor(vs * 3.6 / 10) * 10 });
   addPiece(len, dir / R, 0);
+}
+const brInTun = s => BRT.some(t => s >= t.s0 && s <= t.s1);
+// how wide each tunnel's mountain may be without swallowing another stretch of the viaduct
+function brPrepare(){
+  if (!BRIDGE()) return;
+  ensureTrack(TR.len + 500);
+  const P = {}, Q = {};
+  for (const t of BRT) {
+    trackAt(t.s0, P); const ax = P.x, az = P.z; trackAt(t.s1, Q); const L = Math.hypot(Q.x - ax, Q.z - az), ux = (Q.x - ax) / L, uz = (Q.z - az) / L;
+    let mw = 1e9;
+    for (let i = 0; i < TS.x.length; i++) { const sv = (TS.base + i) * STEP; if (sv > t.s0 - 90 && sv < t.s1 + 90) continue;
+      const rx = TS.x[i] - ax, rz = TS.z[i] - az, u = rx * ux + rz * uz; if (u < -60 || u > L + 60) continue;
+      mw = Math.min(mw, Math.abs(rx * uz - rz * ux)); }
+    t.c = clamp(mw - 30, 34, 115);
+  }
 }
 const brCorner = (s, before, after) => BRC.find(c => s >= c.s0 - before && s <= c.s1 + after);
 function genPiece(){
@@ -1454,6 +1473,7 @@ function buildBridgeBits(chunk, s0){
   const grp = chunk.grp, V = new THREE.Vector3(), N = new THREE.Vector3(), piers = [], beams = [], panels = {}, posts = [];
   const at = (s, dd, yaw, sx, sy, sz, yOff) => { roadAt(s, dd, V, N); V.y += yOff || 0; _e.set(0, tA.h + (yaw || 0), 0); _q.setFromEuler(_e); _s.set(sx, sy, sz); return _m.compose(V, _q, _s).clone(); };
   for (let s = Math.ceil(s0 / 44) * 44; s < s0 + CHUNK; s += 44) {
+    if (brInTun(s)) continue;
     roadAt(s, 0, V); const top = V.y - .7, hgt = top + BR_DEPTH + 4;
     piers.push(at(s, 0, 0, 2.6, hgt, 3.4, -.7)); beams.push(at(s, 0, 0, 13.5, 1.3, 2.2, -.7));
   }
@@ -1474,10 +1494,80 @@ function buildBridgeBits(chunk, s0){
       grp.add(g);
     }
   }
+  for (const t of BRT) {
+    if (t.s1 < s0 || t.s0 >= s0 + CHUNK) continue;
+    buildTube(chunk, Math.max(s0, t.s0), Math.min(s0 + CHUNK, t.s1));
+    if (t.s0 >= s0 && t.s0 < s0 + CHUNK) buildMountain(chunk, t);
+    for (const ps of [t.s0, t.s1]) if (ps >= s0 && ps < s0 + CHUNK) buildPortal(chunk, ps);
+  }
   const pim = instanced(BR_PIER, MAT.pylon, piers); if (pim) grp.add(pim);
   const bim = instanced(BR_BEAM, MAT.deck, beams); if (bim) grp.add(bim);
   for (const k in panels) { const im = instanced(BR_PANEL, BR_CHEV[k], panels[k]); if (im) grp.add(im); }
   const qim = instanced(BR_POST, MAT.pylon, posts); if (qim) grp.add(qim);
+}
+/* tunnels: a tube of walls and roof over the deck, neon strips and roof lamps inside, a portal at each end,
+   and a rocky mountain around it rising from the canyon floor */
+const TUN_SEC = [[-9.4, -.2], [-9.4, 4.6], [-6.6, 7.4], [6.6, 7.4], [9.4, 4.6], [9.4, -.2]];
+const MAT_TUN = new THREE.MeshStandardMaterial({ color: 0x24203a, roughness: .9, metalness: .05, side: THREE.DoubleSide });
+const MAT_LAMP = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.1, 1.8), toneMapped: false });
+const BR_LAMP = new THREE.BoxGeometry(3.2, .18, .9);
+const BR_ROCK = {};
+function buildTube(chunk, a, b){
+  const V = new THREE.Vector3(), N = new THREE.Vector3(), rows = Math.round((b - a) / STEP) + 1;
+  const pos = [], idx = [], npos = [], nidx = [], lamps = [];
+  for (let j = 0; j < rows; j++) {
+    const sv = a + j * STEP;
+    for (const [dd, hh] of TUN_SEC) { roadAt(sv, dd, V, N); pos.push(V.x + N.x * hh, V.y + N.y * hh, V.z + N.z * hh); }
+    for (const sg of [-1, 1]) for (const hh of [.75, 1.05]) { roadAt(sv, sg * 9.3, V, N); npos.push(V.x + N.x * hh, V.y + N.y * hh, V.z + N.z * hh); }
+    if (j < rows - 1) {
+      const o = j * TUN_SEC.length, n = TUN_SEC.length;
+      for (let c = 0; c < n - 1; c++) idx.push(o + c, o + n + c, o + c + 1, o + c + 1, o + n + c, o + n + c + 1);
+      const q = j * 4; for (const w of [0, 2]) nidx.push(q + w, q + 4 + w, q + w + 1, q + w + 1, q + 4 + w, q + 5 + w);
+    }
+    if (Math.round(sv / STEP) % 6 === 0) { roadAt(sv, 0, V, N); V.addScaledVector(N, 7.25); _e.set(0, tA.h, 0); _q.setFromEuler(_e); _s.set(1, 1, 1); lamps.push(_m.compose(V, _q, _s).clone()); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(npos, 3)); ng.setIndex(nidx);
+  chunk.grp.add(new THREE.Mesh(g, MAT_TUN)); chunk.grp.add(new THREE.Mesh(ng, MAT.neon[chunk.b])); chunk.dispose.push(g, ng);
+  const lim = instanced(BR_LAMP, MAT_LAMP, lamps); if (lim) chunk.grp.add(lim);
+}
+function buildPortal(chunk, ps){
+  const V = new THREE.Vector3(); roadAt(ps, 0, V);
+  const g = new THREE.Group(); g.position.copy(V); g.rotation.y = tA.h;
+  for (const x of [-1, 1]) { const p = new THREE.Mesh(BR_BEAM, MAT.pylon); p.scale.set(2.4, 9.6, 3.4); p.position.set(x * 10.6, 9.4, 0); g.add(p);
+    const nl = new THREE.Mesh(BR_BEAM, MAT.neon[chunk.b]); nl.scale.set(.3, 8, 3.5); nl.position.set(x * 9.35, 8.2, 0); g.add(nl); }
+  const top = new THREE.Mesh(BR_BEAM, MAT.pylon); top.scale.set(23.6, 2.6, 3.4); top.position.set(0, 10.4, 0); g.add(top);
+  const nt = new THREE.Mesh(BR_BEAM, MAT.neon[chunk.b]); nt.scale.set(18.6, .3, 3.5); nt.position.set(0, 7.95, 0); g.add(nt);
+  chunk.grp.add(g);
+}
+function buildMountain(chunk, t){
+  const A = {}, Bq = {}; trackAt(t.s0, A); trackAt(t.s1, Bq);
+  const L = Math.hypot(Bq.x - A.x, Bq.z - A.z), h = Math.atan2(Bq.x - A.x, Bq.z - A.z), yR = (A.y + Bq.y) / 2;
+  const drop = 22, bv = 92, a = (L / 2 - 3) / Math.sqrt(1 - (drop / bv) ** 2), c = t.c || 80;
+  const geo = new THREE.IcosahedronGeometry(1, 4), P = geo.attributes.position, sd = t.s0 * .013;
+  for (let i = 0; i < P.count; i++) {
+    let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const end = clamp((1 - Math.abs(z)) / .3, 0, 1);   // keep the ends smooth so the portals stay clear
+    const n = .5 + .25 * Math.sin(x * 5.1 + sd) * Math.sin(z * 4.3 + sd * 2) + .25 * Math.sin(y * 7.7 + z * 3.1 + sd * 3);
+    const yy = y > 0 ? y * 62 * (1 + .45 * n * end) : y * bv;   // a low rocky body over the tunnel; the peaks give the height
+    P.setXYZ(i, x * c * (1 + .14 * n * end), yy, z * a);
+  }
+  geo.computeVertexNormals();
+  const col = BIOMES[chunk.b] && BIOMES[chunk.b].night ? 0x3a2a48 : 0x8c5a44;
+  const mat = BR_ROCK[col] || (BR_ROCK[col] = new THREE.MeshStandardMaterial({ color: col, roughness: 1, flatShading: true }));
+  const m = new THREE.Mesh(geo, mat); m.position.set((A.x + Bq.x) / 2, yR - drop, (A.z + Bq.z) / 2); m.rotation.y = h;
+  chunk.grp.add(m); chunk.dispose.push(geo);
+  // jagged peaks on top, kept inside the mountain's footprint so they never reach the open road
+  const R = rngFrom(t.s0 | 0), n = Math.max(2, Math.round(L / 85)), floor = -BR_DEPTH - 6;
+  for (let k = 0; k < n; k++) {
+    const u = (-L / 2 + 45) + (L - 90) * (k + .5) / n + (R() - .5) * 20, w = (R() - .5) * Math.min(c * .5, 26);
+    const H = 85 + R() * 100, tall = H + (yR - floor);
+    let rb = Math.min(c * .95, 34 + R() * 34); const rr = rb * H / tall; if (Math.abs(u) + rr > L / 2 - 6) rb *= Math.max(.3, (L / 2 - 6 - Math.abs(u)) / rr);
+    const cg = new THREE.ConeGeometry(rb, tall, 7, 5), CP = cg.attributes.position;
+    for (let i = 0; i < CP.count; i++) { const y = CP.getY(i), f = (y / tall + .5); if (f > .98) continue; const j = 1 + (R() - .5) * .35 * (1 - f); CP.setXYZ(i, CP.getX(i) * j, y + (R() - .5) * 6 * (1 - f), CP.getZ(i) * j); }
+    cg.computeVertexNormals();
+    const pk = new THREE.Mesh(cg, mat); pk.position.set(w, floor + tall / 2 - (yR - drop), u); pk.rotation.y = R() * TAU; m.add(pk); chunk.dispose.push(cg);
+  }
 }
 const BR_SIGN_G = new THREE.PlaneGeometry(2 * ROAD_HALF - .9, (2 * ROAD_HALF - .9) / 4);
 function buildChunk(ci){
@@ -1690,7 +1780,8 @@ const kmh = () => Math.round(v * 3.6);
 
 function reset(seed){
   for (const [, ch] of chunks) freeChunk(ch); chunks.clear();
-  TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0; gen.li = 0; BRC = [];
+  TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0; gen.li = 0; BRC = []; BRT = [];
+  brPrepare();
   fallT = 0; blinkT = 0; brCapS = 0; brWarned = null; drift = 0; driftT = 0; driftBoostT = 0; if (brHint) { brHint = false; $('bB').classList.remove('hint'); }
   trackSeed = seed; RG = rngFrom(seed); RT = rngFrom((seed ^ 0x5bd1e995) >>> 0);
   finishS = mode === 'track' ? 60 + TR.len : Infinity; raceT = 0; result = null;
@@ -2391,7 +2482,7 @@ function update(dt){
   d += steer * dt * 12.5 * (byDrag ? 2 : 1) * (.7 + .3 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
   d += k * v * v * .026 * dt * (1 - tw) * (BR ? .3 : 1);        // bends push the car outwards (gently on Skyway, where the slide does the rest); corkscrews do not
   driftTick(dt, k, air, inBrake);
-  if (BR) {
+  if (BR && !brInTun(sP + PLEN / 2)) {
     if (state === 'race') {
       const ex = Math.abs(k) * v * v - BR_GRIP * (1 + .45 * drift);   // a drift holds the corner much better
       if (ex > 0) { d += Math.sign(k) * ex * (BR_SLIDE + .006 * ex) * dt;   /* a little too fast drifts wide gently, far too fast throws you off */ brSlideFx(ex, Math.sign(k)); }   // too fast for the corner: the tyres let go and the car slides outwards
@@ -2511,6 +2602,9 @@ function render(dt){
       scene.fog.color.lerp(twC3, tw * .6); hemi.color.lerp(twC, tw * .5); sunL.color.lerp(twC3, tw * .4);
     }
     // a colour wash over the whole picture, sweeping through the hues while you roll
+    const inT = BRIDGE() && state !== 'garage' && brInTun(sP + 2) ? 1 : 0;   // tunnels: the light drops as you go in
+    if (inT && !brTunA && state === 'race') noise(.6, 900, .07, 'lowpass');
+    brTunA += clamp(inT - brTunA, -dt * 2.5, dt * 3); const ttn = $('tunTint'); if (ttn) ttn.style.opacity = brTunA.toFixed(3);
     const tt = $('twTint'), op = state === 'garage' ? 0 : tw * .55;
     if (op > .005 || tt.style.opacity !== '0') { tt.style.opacity = op.toFixed(3); tt.style.background = 'linear-gradient(135deg,hsl(' + Math.round(hue * 360) + ',100%,55%),hsl(' + Math.round(((hue + .33) % 1) * 360) + ',100%,50%))'; }
   }
@@ -3337,8 +3431,8 @@ if (!store.get('bullrun_first')) {
 }
 // one-time note for returning players: the new Skyway track
 const NEWS_TXT = {
-  el: ['Νέα πίστα: Αερογέφυρα', 'Δοκίμασε τη νέα πίστα Αερογέφυρα: 7 km πάνω σε γέφυρα χωρίς προστατευτικά. Φρένο στις κόκκινες στροφές, και το drift δίνει tokens.', 'Παίξε τώρα', 'Αργότερα'],
-  en: ['New track: Skyway', 'Try the new Skyway track: 7 km on a viaduct with no guard rails. Brake for the red corners, and drifts earn tokens.', 'Play now', 'Later'],
+  el: ['Νέα πίστα: Αερογέφυρα', 'Δοκίμασε τη νέα πίστα Αερογέφυρα: 9,6 km πάνω σε γέφυρα, με τούνελ μέσα από βουνά χωρίς προστατευτικά. Φρένο στις κόκκινες στροφές, και το drift δίνει tokens.', 'Παίξε τώρα', 'Αργότερα'],
+  en: ['New track: Skyway', 'Try the new Skyway track: 9.6 km on a viaduct with no guard rails and tunnels through the mountains. Brake for the red corners, and drifts earn tokens.', 'Play now', 'Later'],
   es: ['Nueva pista: Skyway', 'Prueba la nueva pista Skyway: 7 km sobre un viaducto sin barreras. Frena en las curvas rojas; los derrapes dan tokens.', 'Jugar ahora', 'Más tarde'],
   pt: ['Nova pista: Skyway', 'Experimente a nova pista Skyway: 7 km num viaduto sem guard-rails. Freie nas curvas vermelhas; os drifts dão tokens.', 'Jogar agora', 'Depois'],
   de: ['Neue Strecke: Skyway', 'Probier die neue Strecke Skyway: 7 km auf einem Viadukt ohne Leitplanken. Bremsen vor roten Kurven, Drifts bringen Tokens.', 'Jetzt spielen', 'Später'],
@@ -3419,7 +3513,7 @@ const BR_TXT = {
   tr: { fell:'DÜŞTÜN', fellSub:'Kırmızı virajlardan önce {b} bas' } };
 for (const l of LANGS) Object.assign(T[l], BR_TXT[l] || BR_TXT.en);
 Object.defineProperty(window.__bullrun, 'brNoBrake', { set: x => { brTestNoBrake = !!x; } });
-Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, dir: c.dir, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint, drift, driftT }) });
+Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, tunnels: BRT.map(t => [t.s0, t.s1, Math.round(t.c)]), corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, dir: c.dir, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint, drift, driftT }) });
 const RT_ = () => T[lang];
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '');
 

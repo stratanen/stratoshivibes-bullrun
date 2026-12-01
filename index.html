@@ -872,7 +872,7 @@ const TRACKS = [
     twists: [[500, 400, 1, 1], [1000, 380, 1, -1], [1480, 640, 2, 1], [2220, 320, 1, -1], [2640, 420, 1, 1]] },
   // special: the whole road on a viaduct high above a canyon, no guard rails, sharp corners; the red ones need the brake.
   // S = straight [length, climb], C = corner [radius, degrees, 1 left / -1 right]
-  { id:'t11', b:1, len:7100, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:129, special:true, sparse:true, bridge:true,
+  { id:'t11', b:1, len:7100, diff:1, seed:5111, el:'Αερογέφυρα', en:'Skyway', par:111, special:true, sparse:true, bridge:true,
     layout: [['S', 200], ['C', 90, 70, 1], ['S', 260, 6], ['C', 45, 110, -1], ['S', 300, -6], ['C', 80, 60, 1], ['C', 80, 60, -1], ['S', 240],
       ['C', 38, 160, 1], ['S', 340, 8], ['C', 60, 90, -1], ['S', 200], ['C', 100, 50, 1], ['S', 220, -8], ['C', 36, 150, -1], ['S', 280],
       ['C', 50, 90, 1], ['C', 85, 70, -1], ['S', 240], ['C', 40, 140, 1], ['S', 300, 6], ['C', 75, 70, -1], ['C', 75, 70, 1], ['S', 260, -6],
@@ -1335,7 +1335,7 @@ function addPiece(len, kT, dy){
 }
 /* ---- Skyway (track 11): a viaduct with no guard rails. Corners grip up to BR_GRIP m/s^2 sideways; faster than that the car
    slides outwards, and past the edge of the deck it falls. Corners slower than ~200 km/h are red and signed with their speed. ---- */
-const BR_GRIP = 44, BR_SLIDE = .25, BR_DEPTH = 70, BR_EDGE = ROAD_HALF + .1, BR_DEC = MAXV / 1.35, FALL_DUR = 1.5;
+const BR_GRIP = 60, BR_SLIDE = .2, BR_DEPTH = 70, BR_EDGE = ROAD_HALF + .1, BR_DEC = MAXV / 1.35, FALL_DUR = 1.5;
 let brTestNoBrake = false, BRC = [], fallT = 0, fallD = 0, blinkT = 0, brCapS = 0, brCapV = 0, brFalls = 0, brWarned = null, brHint = false;
 const BRIDGE = () => mode === 'track' && !!TR && !!TR.bridge;
 function genBridge(){
@@ -1344,8 +1344,8 @@ function genBridge(){
   const p = TR.layout[gen.li++];
   if (!p) { addPiece(400, 0, 0); return; }
   if (p[0] === 'S') { addPiece(p[1], 0, p[2] || 0); return; }
-  const [, R, deg, dir] = p, len = deg * Math.PI / 180 * R / .75, vs = Math.sqrt(BR_GRIP * R);   // entry and exit ramps make up a quarter each, so the turn is 3/4 of len at full curvature
-  BRC.push({ s0: s, s1: s + Math.round(len / STEP) * STEP, dir, R, vs, brake: vs < MAXV * .83, kmh: Math.floor(vs * 3.6 / 10) * 10 });
+  const [, R, deg, dir] = p, len = deg * Math.PI / 180 * R / .75, vs = Math.sqrt(BR_GRIP * 1.45 * R);   // the speed a full drift holds;   // entry and exit ramps make up a quarter each, so the turn is 3/4 of len at full curvature
+  BRC.push({ s0: s, s1: s + Math.round(len / STEP) * STEP, dir, R, vs, brake: vs < MAXV * .92, kmh: Math.floor(vs * 3.6 / 10) * 10 });
   addPiece(len, dir / R, 0);
 }
 const brCorner = (s, before, after) => BRC.find(c => s >= c.s0 - before && s <= c.s1 + after);
@@ -2275,10 +2275,14 @@ let drift = 0, driftSg = 1, driftT = 0, driftBoostT = 0, driftSndT = 0;
 function driftTick(dt, k, air, brk){
   const load = Math.abs(k) * v * v, into = !((k > 0 && steer > .3) || (k < 0 && steer < -.3));   // anything but steering out of the corner
   const ok = state === 'race' && !air;
-  const tgt = ok && into && load > 24 ? clamp((load - 20) / 30, 0, 1) : 0;
+  const tgt = ok && into && load > 22 ? clamp((load - 16) / 22, 0, 1) : 0;
   const hand = ok && brk && Math.abs(steer) > .3 && v > MAXV * .4;   // brake + steer: kick the tail out on purpose
   if (hand && drift < .9) driftSg = -Math.sign(steer); else if (tgt > 0) driftSg = Math.sign(k);
-  drift += clamp(Math.max(tgt, hand ? 1 : 0) - drift, -2.2 * dt, 3.5 * dt);
+  drift += clamp(Math.max(tgt, hand ? 1 : 0) - drift, -2.2 * dt, 6 * dt);
+  if (drift > .3 && BRIDGE() && Math.abs(k) > 1e-4) {   // Skyway: a drift scrubs off speed down to what the corner holds, so you swing round instead of off the edge
+    const vs = Math.sqrt(BR_GRIP * (1 + .45 * drift) / Math.abs(k)) * .97;
+    if (v > vs) v = Math.max(vs, v - 42 * dt * drift);
+  }
   if (drift > .4) d -= driftSg * drift * 2.2 * dt * (v / MAXV);   // a drift turns the car in a little tighter
   if (drift > .45 && Math.abs(k) > .004) driftT += dt;           // only drifting through a corner counts
   else if (drift < .15) {
@@ -2385,11 +2389,11 @@ function update(dt){
   v = clamp(v, 0, FLY_V);
   const sp = Math.min(1, v / MAXV);
   d += steer * dt * 12.5 * (byDrag ? 2 : 1) * (.7 + .3 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
-  d += k * v * v * .026 * dt * (1 - tw) * (BR ? .45 : 1);       // bends push the car outwards (gently on Skyway, where the slide does the rest); corkscrews do not
+  d += k * v * v * .026 * dt * (1 - tw) * (BR ? .3 : 1);        // bends push the car outwards (gently on Skyway, where the slide does the rest); corkscrews do not
   driftTick(dt, k, air, inBrake);
   if (BR) {
     if (state === 'race') {
-      const ex = Math.abs(k) * v * v - BR_GRIP * (1 + .12 * drift);   // drifting holds the line a little better
+      const ex = Math.abs(k) * v * v - BR_GRIP * (1 + .45 * drift);   // a drift holds the corner much better
       if (ex > 0) { d += Math.sign(k) * ex * (BR_SLIDE + .006 * ex) * dt;   /* a little too fast drifts wide gently, far too fast throws you off */ brSlideFx(ex, Math.sign(k)); }   // too fast for the corner: the tyres let go and the car slides outwards
       brHintTick();
       if (Math.abs(d) > BR_EDGE) brFall();
@@ -3415,7 +3419,7 @@ const BR_TXT = {
   tr: { fell:'DÜŞTÜN', fellSub:'Kırmızı virajlardan önce {b} bas' } };
 for (const l of LANGS) Object.assign(T[l], BR_TXT[l] || BR_TXT.en);
 Object.defineProperty(window.__bullrun, 'brNoBrake', { set: x => { brTestNoBrake = !!x; } });
-Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint, drift, driftT }) });
+Object.defineProperty(window.__bullrun, 'br', { get: () => ({ falls: brFalls, fallT, corners: BRC.map(c => ({ s0: c.s0, s1: c.s1, R: c.R, dir: c.dir, kmh: c.kmh, brake: c.brake })), sP, d, kmh: kmh(), hint: brHint, drift, driftT }) });
 const RT_ = () => T[lang];
 const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '');
 

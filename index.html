@@ -960,6 +960,19 @@ const BIOMES = [
     asphalt:'#2b2a42', curb:['#26e3ff','#ff4fd8'], dash:'#e8ecff', rail:'#3fe6ff', props:'bear' }
 ];
 const col = h => new THREE.Color(h);
+/* winter season: 1 Dec - 6 Jan the three markets get snow, pines, snowmen, Christmas trees and falling snow (?winter=1 / ?winter=0 to test) */
+const WINTER = (() => { const q = location.search; if (/[?&]winter=1\b/.test(q)) return true; if (/[?&]winter=0\b/.test(q)) return false;
+  const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); })();
+if (WINTER) {
+  Object.assign(BIOMES[0], { top:'#3b5ca8', mid:'#a9c0e6', hor:'#ffe4d6', sunC:'#fff7ea', fog:'#dfe9f6', fogN:150, fogF:1100,
+    ground:['#eef3fb','#e3ebf6','#f6f9fd','#d9e3f1'], shoulder:'#c7d2e3', mtn:['#f4f8fe','#9db0d0'], hill:['#e9f0f8','#b6c5dd'],
+    hemiS:'#eef4ff', hemiG:'#8e9cc0', hemiI:.85, light:'#fff1e0', lightI:1.9, props:'winter' });
+  Object.assign(BIOMES[1], { top:'#27306e', mid:'#c98cae', hor:'#ffc8a6', sunC:'#ffe9d0', fog:'#ead8e0', fogN:150, fogF:1050,
+    ground:['#f3eef3','#ebe4ec','#f8f4f8','#e2d9e4'], shoulder:'#d2c6d4', mtn:['#f6eef4','#b48aa8'], hill:['#efe6ee','#c4a6bc'],
+    hemiS:'#ffe8ee', hemiG:'#9a7c98', hemiI:.85, light:'#ffe0c4', lightI:1.85, props:'winter2' });
+  Object.assign(BIOMES[2], { ground:['#39426e','#333b66','#414b7a','#2e355c'], shoulder:'#4a5284', hill:['#3a3f78','#262a5a'],
+    curb:['#ff3b4e','#3fe08a'] });
+}
 
 /* ================= no WebGL: explain instead of a broken menu ================= */
 function hasWebGL(){
@@ -1128,6 +1141,7 @@ const MAT = {
   props: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   rail: BIOMES.map(b => envMat(new THREE.MeshStandardMaterial({ color: b.rail, metalness: .6, roughness: .35, side: THREE.DoubleSide, emissive: b.night ? b.rail : '#000', emissiveIntensity: b.night ? .9 : 0 }))),
   post: new THREE.MeshLambertMaterial({ color: '#6c6880' }),
+  bulb: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(1.8), toneMapped: false }),
   lampHead: new THREE.MeshBasicMaterial({ color: '#fff6e0' }),
   lampHeadNight: new THREE.MeshBasicMaterial({ color: new THREE.Color('#e6fbff').multiplyScalar(2.2), toneMapped: false }),
   bldg: new THREE.MeshStandardMaterial({ color: '#1d1d48', roughness: .8, emissive: '#ffffff', emissiveMap: TEX.win, emissiveIntensity: 1.4 }),
@@ -1314,9 +1328,48 @@ function lampGeo(){
 }
 const lampHeadGeo = new THREE.BoxGeometry(.78, .06, .32).translate(2.5, 7.8, 0);
 function mesaGeo(seed, hex){ const g = new THREE.CylinderGeometry(.75, 1, 1, 7, 1); g.translate(0, .5, 0); const p = g.attributes.position, r = rngFrom(seed); for (let i = 0; i < p.count; i++) if (p.getY(i) > .9) { p.setX(i, p.getX(i) * (.8 + r() * .3)); p.setZ(i, p.getZ(i) * (.8 + r() * .3)); } return mergeColored([paint(g, hex)]); }
+function pineGeo(seed){
+  const r = rngFrom(seed), parts = [], H = 6 + r() * 3, tiers = 4;
+  parts.push(paint(new THREE.CylinderGeometry(.18, .26, 1.4, 6).translate(0, .7, 0), '#6b4a34'));
+  for (let i = 0; i < tiers; i++) {
+    const t = i / tiers, rad = (1 - t * .72) * (1.9 + r() * .4), h = H * .42, y = 1 + t * H * .62;
+    parts.push(paint(new THREE.ConeGeometry(rad, h, 7).translate(0, y + h / 2, 0), i % 2 ? '#1f6b4a' : '#185c40'));
+    parts.push(paint(new THREE.ConeGeometry(rad * .62, h * .45, 7).translate(0, y + h * .78, 0), '#f4f8ff'));
+  }
+  return mergeColored(parts);
+}
+function snowmanGeo(){
+  const parts = [], w = '#f5f8ff';
+  parts.push(paint(new THREE.IcosahedronGeometry(.95, 1).translate(0, .85, 0), w));
+  parts.push(paint(new THREE.IcosahedronGeometry(.68, 1).translate(0, 2.1, 0), w));
+  parts.push(paint(new THREE.IcosahedronGeometry(.48, 1).translate(0, 3.0, 0), w));
+  parts.push(paint(new THREE.ConeGeometry(.09, .55, 6).rotateX(Math.PI / 2).translate(0, 3.0, .7), '#ff7a1a'));
+  parts.push(paint(new THREE.CylinderGeometry(.42, .42, .06, 10).translate(0, 3.4, 0), '#1a1a26'));
+  parts.push(paint(new THREE.CylinderGeometry(.3, .3, .5, 10).translate(0, 3.66, 0), '#1a1a26'));
+  parts.push(paint(new THREE.TorusGeometry(.5, .1, 6, 12).rotateX(Math.PI / 2).translate(0, 2.55, 0), '#e8283c'));
+  for (const y of [1.9, 2.25]) parts.push(paint(new THREE.IcosahedronGeometry(.07, 0).translate(0, y, .66), '#1a1a26'));
+  return mergeColored(parts);
+}
+function xmasTreeGeo(){
+  const parts = [];
+  parts.push(paint(new THREE.CylinderGeometry(.25, .32, 1.2, 6).translate(0, .6, 0), '#6b4a34'));
+  for (let i = 0; i < 4; i++) { const rad = 2.6 - i * .55, h = 3; parts.push(paint(new THREE.ConeGeometry(rad, h, 8).translate(0, 1.2 + i * 1.6 + h / 2, 0), i % 2 ? '#1f7a4e' : '#196a44')); }
+  return mergeColored(parts);
+}
+// lights on the Christmas tree: their own glowing material, so they shine at night (bloom)
+function xmasBulbGeo(){
+  const r = rngFrom(91), parts = [], C = ['#ff3b4e', '#ffd23a', '#3fe08a', '#3fb8ff', '#ff6ad5'];
+  for (let i = 0; i < 4; i++) { const rad = 2.6 - i * .55, y0 = 1.2 + i * 1.6;
+    for (let k = 0; k < 7 - i; k++) { const a = r() * TAU, yy = r() * 1.5, rr = rad * (1 - (yy + .2) / 3) * .98;
+      parts.push(paint(new THREE.IcosahedronGeometry(.17, 0).translate(Math.sin(a) * rr, y0 + yy + .2, Math.cos(a) * rr), C[(i * 3 + k) % C.length])); } }
+  parts.push(paint(new THREE.OctahedronGeometry(.45, 0).translate(0, 9.2, 0), '#ffd23a'));
+  return mergeColored(parts);
+}
 const PROP = {
   palms: [palmGeo(11), palmGeo(23), palmGeo(37)], cacti: [cactusGeo(3), cactusGeo(8)],
   rockBull: rockGeo(5, '#9a8fa8'), rockCanyon: [rockGeo(13, '#c46c46'), rockGeo(17, '#a8573a')], mesa: mesaGeo(4, '#c0613f'),
+  pines: [pineGeo(41), pineGeo(53), pineGeo(67)], snowman: snowmanGeo(), xmasTree: xmasTreeGeo(), xmasBulbs: xmasBulbGeo(),
+  rockSnow: rockGeo(19, '#e9eef7'), mesaSnow: mesaGeo(4, '#efe7ee'),
   lamp: lampGeo(), post: new THREE.BoxGeometry(.14, .9, .14).translate(0, .45, 0), bldg: new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0)
 };
 // tile building UVs so windows don't stretch: scaled per instance in shader-free way via one material w/ repeat — keep simple
@@ -1639,7 +1692,16 @@ function buildChunk(ci){
   // props
   const P = {}, add = (k, m) => { if (BR || nearTwist(lastPropS)) return; (P[k] = P[k] || []).push(m); };   // nothing next to the corkscrew
   const nearGate = s => (s % CP_LEN) < 30 || (s % CP_LEN) > CP_LEN - 10;
-  if (B.props === 'bull') {
+  if (B.props === 'winter' || B.props === 'winter2') {
+    const w2 = B.props === 'winter2';
+    for (let s = s0 + r() * 8; s < s0 + CHUNK; s += 8 + r() * 6) { const sg = r() < .5 ? -1 : 1; add('pine' + ((r() * 3) | 0), placeMatrix(s, sg * (11.2 + r() * 14), r() * TAU, [1, 1, 1].map(v => v * (.8 + r() * .45)))); }
+    for (let s = s0 + r() * 14; s < s0 + CHUNK; s += 12 + r() * 10) { const sg = r() < .5 ? -1 : 1, k = 1.1 + r() * .6; add('pine' + ((r() * 3) | 0), placeMatrix(s, sg * (26 + r() * 40), r() * TAU, [k, k, k])); }
+    for (let s = s0 + r() * 24; s < s0 + CHUNK; s += 20 + r() * 22) { const sg = r() < .5 ? -1 : 1, k = .7 + r() * 1.8; add('rockSnow', placeMatrix(s, sg * (13.4 + r() * 38), r() * TAU, [k, k * (.7 + r() * .5), k])); }
+    for (let s = s0 + 30 + r() * 40; s < s0 + CHUNK; s += 70 + r() * 60) { const sg = r() < .5 ? -1 : 1; add('snowman', placeMatrix(s, sg * (11.6 + r() * 3), sg > 0 ? -Math.PI / 2 : Math.PI / 2, [1, 1, 1])); }
+    for (let s = s0 + 50 + r() * 30; s < s0 + CHUNK; s += 110 + r() * 80) { const sg = r() < .5 ? -1 : 1, m = placeMatrix(s, sg * (13 + r() * 4), r() * TAU, [1, 1, 1]); add('xmasTree', m); add('xmasBulbs', m); }
+    if (w2) for (let s = s0 + r() * 40; s < s0 + CHUNK; s += 55 + r() * 40) { const sg = r() < .5 ? -1 : 1, w = 18 + r() * 26, h = 22 + r() * 45; add('mesaSnow', placeMatrix(s, sg * (75 + r() * 110), r() * TAU, [w, h, w * (.7 + r() * .5)], -1)); }
+    else for (let s = s0 + 20; s < s0 + CHUNK; s += 50) for (const sg of [-1, 1]) add('lamp', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1]));
+  } else if (B.props === 'bull') {
     for (let s = s0 + r() * 8; s < s0 + CHUNK; s += 10 + r() * 6) { const sg = r() < .5 ? -1 : 1; add('palm' + ((r() * 3) | 0), placeMatrix(s, sg * (11.4 + r() * 10), r() * TAU, [1, 1, 1].map(v => v * (.85 + r() * .35)))); }
     for (let s = s0 + r() * 20; s < s0 + CHUNK; s += 22 + r() * 18) { const sg = r() < .5 ? -1 : 1; add('palm' + ((r() * 3) | 0), placeMatrix(s, sg * (24 + r() * 30), r() * TAU, [1.1, 1.1, 1.1])); }
     for (let s = s0 + r() * 30; s < s0 + CHUNK; s += 25 + r() * 25) { const sg = r() < .5 ? -1 : 1, k = .6 + r() * 1.6; add('rockBull', placeMatrix(s, sg * (13.4 + r() * 40), r() * TAU, [k, k, k])); }
@@ -1651,12 +1713,15 @@ function buildChunk(ci){
   } else {
     for (const sg of [-1, 1]) { let s = s0 + r() * 4; while (s < s0 + CHUNK) { const w = 9 + r() * 6, d = 10 + r() * 8, h = 14 + r() * 48; add('bldg', placeMatrix(s + w / 2, sg * (14.9 + d / 2 + r() * 4), 0, [w, h, d])); s += w + 1 + r() * 3; } }
     for (const sg of [-1, 1]) for (let s = s0 + 30 + r() * 20; s < s0 + CHUNK; s += 60 + r() * 40) { const w = 12 + r() * 8, h = 40 + r() * 60; add('bldg', placeMatrix(s, sg * (40 + r() * 25), 0, [w, h, w])); }
+    if (WINTER) for (let s = s0 + 25 + r() * 20; s < s0 + CHUNK; s += 60 + r() * 40) { const sg = r() < .5 ? -1 : 1, m = placeMatrix(s, sg * 12.2, r() * TAU, [.8, .8, .8]); add('xmasTree', m); add('xmasBulbs', m); }
     for (let s = s0 + 10; s < s0 + CHUNK; s += 30) { const sg = ((s / 30) | 0) % 2 ? 1 : -1; add('lampN', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1])); }
   }
-  const PM = { palm0: PROP.palms[0], palm1: PROP.palms[1], palm2: PROP.palms[2], cact0: PROP.cacti[0], cact1: PROP.cacti[1], rockBull: PROP.rockBull, rockC0: PROP.rockCanyon[0], rockC1: PROP.rockCanyon[1], mesa: PROP.mesa, lamp: PROP.lamp, lampN: PROP.lamp };
+  const PM = { palm0: PROP.palms[0], palm1: PROP.palms[1], palm2: PROP.palms[2], cact0: PROP.cacti[0], cact1: PROP.cacti[1], rockBull: PROP.rockBull, rockC0: PROP.rockCanyon[0], rockC1: PROP.rockCanyon[1], mesa: PROP.mesa, lamp: PROP.lamp, lampN: PROP.lamp,
+    pine0: PROP.pines[0], pine1: PROP.pines[1], pine2: PROP.pines[2], snowman: PROP.snowman, xmasTree: PROP.xmasTree, rockSnow: PROP.rockSnow, mesaSnow: PROP.mesaSnow };
   for (const k in P) {
     if (k === 'bldg') { const im = instanced(PROP.bldg, MAT.bldg, P[k]); if (im) grp.add(im); continue; }
-    const im = instanced(PM[k], MAT.props, P[k], k.startsWith('palm') || k.startsWith('cact')); if (im) grp.add(im);
+    if (k === 'xmasBulbs') { const im = instanced(PROP.xmasBulbs, MAT.bulb, P[k]); if (im) grp.add(im); continue; }
+    const im = instanced(PM[k], MAT.props, P[k], k.startsWith('palm') || k.startsWith('cact') || k.startsWith('pine') || k === 'xmasTree' || k === 'snowman'); if (im) grp.add(im);
     if (k === 'lamp' || k === 'lampN') { const h = instanced(lampHeadGeo, k === 'lampN' ? MAT.lampHeadNight : MAT.lampHead, P[k]); if (h) grp.add(h); }
   }
   // billboards
@@ -2692,9 +2757,37 @@ function render(dt){
   const sd = skyU.sunDir.value;
   sunL.position.set(player.position.x + sd.x * 60, player.position.y + Math.max(.55, sd.y) * 60, player.position.z + sd.z * 60);
   sunL.target.position.copy(player.position); sunL.target.position.y += 0;
+  snowStep(dt);
   if (useBloom) composer.render(); else renderer.render(scene, camera);
   mirrorRender();
   drawFx();
+}
+/* falling snow in the winter season: a box of flakes that travels with the camera */
+const SNOW = (() => {
+  if (!WINTER) return null;
+  const N = 1400, B = 60, pos = new Float32Array(N * 3), r = rngFrom(123);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (r() - .5) * B * 2; pos[i * 3 + 1] = r() * 40 - 8; pos[i * 3 + 2] = (r() - .5) * B * 2; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const tex = canvasTex(32, 32, (c, w, h) => { const gr = c.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.45, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: tex, size: .34, transparent: true, depthWrite: false, opacity: .95, color: '#ffffff' }));
+  pts.frustumCulled = false; scene.add(pts);
+  return { pts, pos, N, B, sway: new Float32Array(N).map(() => r() * TAU), t: 0 };
+})();
+function snowStep(dt){
+  if (!SNOW) return;
+  const S = SNOW, p = S.pos, cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, B = S.B;
+  S.t += dt; const n = gfxLevel <= 0 ? S.N / 3 | 0 : gfxLevel === 1 ? S.N / 2 | 0 : S.N;
+  S.pts.geometry.setDrawRange(0, n);
+  for (let i = 0; i < n; i++) {
+    const j = i * 3, sw = S.sway[i];
+    p[j] += Math.sin(S.t * .9 + sw) * dt * .9; p[j + 1] -= dt * (2.2 + (sw % 1.3)); p[j + 2] += Math.cos(S.t * .7 + sw) * dt * .6;
+    let x = p[j] - cx, y = p[j + 1] - cy, z = p[j + 2] - cz;
+    if (x > B) p[j] -= 2 * B; else if (x < -B) p[j] += 2 * B;
+    if (z > B) p[j + 2] -= 2 * B; else if (z < -B) p[j + 2] += 2 * B;
+    if (y < -10) p[j + 1] += 42; else if (y > 32) p[j + 1] -= 42;
+  }
+  S.pts.geometry.attributes.position.needsUpdate = true;
+  S.pts.material.opacity = state === 'garage' ? 0 : .95;
 }
 function drawFx(){
   const w = fx.width, h = fx.height; fctx.clearRect(0, 0, w, h);
@@ -3815,7 +3908,7 @@ function mirrorRender(){
     roadAt(sP - 40, d * .7, tmpV, n2); tmpV.addScaledVector(n2, .6 + flyH * .5);
     mirror.cam.up.copy(n1); mirror.cam.lookAt(tmpV);
     const pv = player.visible; player.visible = false; const fog = scene.fog;
-    renderer.setRenderTarget(mirror.rt); renderer.render(scene, mirror.cam); renderer.setRenderTarget(null);
+    if (SNOW) SNOW.pts.visible = false; renderer.setRenderTarget(mirror.rt); renderer.render(scene, mirror.cam); renderer.setRenderTarget(null); if (SNOW) SNOW.pts.visible = true;
     player.visible = pv; scene.fog = fog;
   }
   const ac = renderer.autoClear; renderer.autoClear = false;

@@ -1003,7 +1003,19 @@ BIOMES.push(
     ground:['#4a2e3c','#442a38','#523242','#3c2634'], shoulder:'#58404e', mtn:['#5c2e4c','#3a1c36'], hill:['#4c2638','#341a2a'],
     hemiS:'#d08ac0', hemiG:'#22102a', hemiI:.85, light:'#ffc2a8', lightI:.75, env:.35, night:true,
     asphalt:'#302a40', curb:['#ff7a2e','#ffe6c8'], dash:'#ffd04a', rail:'#ffb03a' }));
-let NIGHT = store.get('bullrun_night') === '1';
+BIOMES.push(
+  Object.assign({}, BIOMES[0], { top:'#3c4458', mid:'#6a7488', hor:'#9aa2b0', sunC:'#c8ccd6', sunDir:[.3,.4,1], fog:'#7a8292', fogN:70, fogF:620,
+    ground:['#3f6a4c','#3a6347','#447252','#355c42'], shoulder:'#6a6e78', mtn:['#59606e','#454b58'], hill:['#4a5e52','#3c4e44'],
+    hemiS:'#aab2c2', hemiG:'#3a4040', hemiI:.95, light:'#d6dae4', lightI:.9, env:.6, night:false, rain:true,
+    asphalt:'#2c2c34', rail:'#c8ccd6' }),
+  Object.assign({}, BIOMES[1], { top:'#40384a', mid:'#7a6a72', hor:'#b09a90', sunC:'#d6c8c0', sunDir:[-.3,.4,1], fog:'#8a7a78', fogN:70, fogF:620,
+    ground:['#8a6648','#83603f','#926e50','#7a5a3c'], shoulder:'#7a6a62', mtn:['#7a5a4c','#5a4038'], hill:['#7a5444','#5e4234'],
+    hemiS:'#c4b4aa', hemiG:'#4a3a34', hemiI:.95, light:'#e0d0c4', lightI:.85, env:.6, night:false, rain:true,
+    asphalt:'#2e2b32', rail:'#d0c6c0' }),
+  Object.assign({}, BIOMES[2], { fog:'#1c1a40', fogN:80, fogF:640, rain:true }));
+const TIMES = ['day', 'night', 'rain'];
+let TIME = ({ '1': 'night', '2': 'rain' })[store.get('bullrun_night')] || 'day';
+let NIGHT = TIME === 'night';
 /* winter season: 1 Dec - 6 Jan the three markets get snow, pines, snowmen, Christmas trees and falling snow (?winter=1 / ?winter=0 to test) */
 const WINTER = (() => { const q = location.search; if (/[?&]winter=1\b/.test(q)) return true; if (/[?&]winter=0\b/.test(q)) return false;
   const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); })();
@@ -1017,6 +1029,8 @@ if (WINTER) {
   Object.assign(BIOMES[2], { ground:['#39426e','#333b66','#414b7a','#2e355c'], shoulder:'#4a5284', hill:['#3a3f78','#262a5a'],
     curb:['#ff3b4e','#3fe08a'] });
   const snowNight = { ground:['#3c4776','#36406e','#424e80','#303964'], shoulder:'#56608e', mtn:['#8a9ad2','#36427a'], hill:['#5a689e','#323c6e'], curb:['#ff3b4e','#3fe08a'] };
+  Object.assign(BIOMES[5], { ground: BIOMES[0].ground.map(h => '#' + col(h).lerp(col('#6a7488'), .35).getHexString()), mtn: BIOMES[0].mtn, hill: BIOMES[0].hill, props: 'winter' });
+  Object.assign(BIOMES[6], { ground: BIOMES[1].ground.map(h => '#' + col(h).lerp(col('#7a6a72'), .35).getHexString()), mtn: BIOMES[1].mtn, hill: BIOMES[1].hill, props: 'winter2' });
   Object.assign(BIOMES[3], snowNight, { props:'winter' }); Object.assign(BIOMES[4], snowNight, { props:'winter2', hor:'#5a3a82', fog:'#262a52', mid:'#22205a' });
 }
 
@@ -1182,7 +1196,7 @@ const envMat = m => { ENV_MATS.push(m); return m; };
 const MAT = {
   twistNeon: new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
   deck: new THREE.MeshStandardMaterial({ color: '#1d1b2a', roughness: .7, metalness: .3, side: THREE.DoubleSide }),
-  road: BIOMES.map((b, i) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: TEX.road[i], roughness: .92, metalness: 0, envMapIntensity: .15, emissive: b.night ? 0xffffff : 0x000000, emissiveMap: b.night ? TEX.road[i] : null, emissiveIntensity: b.night ? .14 : 0 })),
+  road: BIOMES.map((b, i) => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: TEX.road[i], roughness: b.rain ? .58 : .92, metalness: b.rain ? .08 : 0, envMapIntensity: b.rain ? .28 : .15, emissive: b.night ? 0xffffff : 0x000000, emissiveMap: b.night ? TEX.road[i] : null, emissiveIntensity: b.night ? .14 : 0 })),
   ground: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   props: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   rail: BIOMES.map(b => envMat(new THREE.MeshStandardMaterial({ color: b.rail, metalness: .6, roughness: .35, side: THREE.DoubleSide, emissive: b.night ? b.rail : '#000', emissiveIntensity: b.night ? .9 : 0 }))),
@@ -1530,7 +1544,8 @@ function roadAt(s, d, v, n){
   (n || ROAD_N).set(-rx * sr, cr, -rz * sr);
   return v;
 }
-const biomeAt = s => mode === 'track' ? (NIGHT && TR.b < 2 ? TR.b + 3 : TR.b) : Math.floor(Math.max(0, s) / CP_LEN) % 3;
+const biomeAt = s => mode === 'track' ? (TIME === 'rain' ? TR.b + 5 : NIGHT && TR.b < 2 ? TR.b + 3 : TR.b) : Math.floor(Math.max(0, s) / CP_LEN) % 3;
+const RAINING = () => !!BIOMES[curB] && !!BIOMES[curB].rain;
 const groundDrop = a => a < 9.2 ? -.04 : -Math.min(2.2, (a - 9.2) * .045);
 
 /* ================= chunks ================= */
@@ -1866,6 +1881,8 @@ const FAR = BIOMES.map((B, i) => {
   g.add(ring(3300, 40, 220, 620, haze(B.mtn[0], .35), haze(B.mtn[1], .35), 10 + i % 3, i % 3 === 1));
   g.add(ring(2300, 46, 70, 260, haze(B.hill[0], .25), haze(B.hill[1], .25), 20 + i % 3, i % 3 === 1));
   if (i === 3) g.add(cityRing(1700, 120, 25, 120, '#1d1a46', '#ffb86a', 31));
+  if (i === 5) g.add(cityRing(1700, 120, 25, 120, haze('#8a90a0', .3), haze('#a8acb8', .2), 31));
+  if (i === 7) g.add(cityRing(1600, 160, 40, 220, '#1b1a48', '#4a2a8a', 32));
   if (i === 0) g.add(cityRing(1700, 120, 25, 120, haze('#e8a6c6', .3), haze('#ffd2b8', .2), 31));
   if (i === 2) g.add(cityRing(1600, 160, 40, 220, '#1b1a48', '#4a2a8a', 32));
   if (B.night) {
@@ -2645,7 +2662,7 @@ function update(dt){
   if (offroad && !air && v > MAXV * .6) v = Math.max(MAXV * .6, v - MAXV * 1.2 * dt);
   v = clamp(v, 0, FLY_V);
   const sp = Math.min(1, v / MAXV);
-  d += steer * dt * 12.5 * (byDrag ? 2 : 1) * (.7 + .3 * sp) * (1 - .25 * tw);   // a touch calmer inside a corkscrew
+  d += steer * dt * 12.5 * (byDrag ? 2 : 1) * (.7 + .3 * sp) * (1 - .25 * tw) * (RAINING() ? .88 : 1);   // wet road: a little less bite   // a touch calmer inside a corkscrew
   d += k * v * v * .026 * dt * (1 - tw) * (BR ? .3 : 1);        // bends push the car outwards (gently on Skyway, where the slide does the rest); corkscrews do not
   driftTick(dt, k, air, inBrake);
   if (BR && !brInTun(sP + PLEN / 2)) {
@@ -2844,7 +2861,7 @@ function render(dt){
   const sd = skyU.sunDir.value;
   sunL.position.set(player.position.x + sd.x * 60, player.position.y + Math.max(.55, sd.y) * 60, player.position.z + sd.z * 60);
   sunL.target.position.copy(player.position); sunL.target.position.y += 0;
-  snowStep(dt);
+  snowStep(dt); rainStep(dt);
   if (useBloom) composer.render(); else renderer.render(scene, camera);
   mirrorRender();
   drawFx();
@@ -2860,6 +2877,39 @@ const SNOW = (() => {
   pts.frustumCulled = false; scene.add(pts);
   return { pts, pos, N, B, sway: new Float32Array(N).map(() => r() * TAU), t: 0 };
 })();
+/* rain: falling streaks around the camera, spray behind the wheels and a soft rain sound */
+const RAIN = (() => {
+  const N = 900, pos = new Float32Array(N * 6), r = rngFrom(321), B = 45;
+  for (let i = 0; i < N; i++) { const x = (r() - .5) * B * 2, y = r() * 36 - 6, z = (r() - .5) * B * 2; pos.set([x, y, z, x + .12, y + 1.3, z], i * 6); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#d4dcee', transparent: true, opacity: .55, depthWrite: false }));
+  ln.frustumCulled = false; ln.visible = false; scene.add(ln);
+  return { ln, pos, N, B, a: 0, snd: null };
+})();
+function rainStep(dt){
+  const R = RAIN, want = RAINING() && state !== 'garage' && state !== 'menu' ? 1 : 0;
+  R.a += clamp(want - R.a, -dt * 1.5, dt * 1.5); R.ln.visible = R.a > .02; R.ln.material.opacity = .55 * R.a;
+  if (R.a > .02) {
+    const p = R.pos, cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, B = R.B, n = gfxLevel <= 0 ? R.N / 3 | 0 : gfxLevel === 1 ? R.N / 2 | 0 : R.N;
+    R.ln.geometry.setDrawRange(0, n * 2);
+    for (let i = 0; i < n; i++) {
+      const j = i * 6, dy = -dt * 34, dx = -dt * 3;
+      p[j] += dx; p[j + 3] += dx; p[j + 1] += dy; p[j + 4] += dy;
+      let ox = 0, oy = 0, oz = 0;
+      if (p[j] - cx > B) ox = -2 * B; else if (p[j] - cx < -B) ox = 2 * B;
+      if (p[j + 2] - cz > B) oz = -2 * B; else if (p[j + 2] - cz < -B) oz = 2 * B;
+      if (p[j + 1] - cy < -8) oy = 40; else if (p[j + 1] - cy > 34) oy = -40;
+      if (ox || oy || oz) { p[j] += ox; p[j + 3] += ox; p[j + 1] += oy; p[j + 4] += oy; p[j + 2] += oz; p[j + 5] += oz; }
+    }
+    R.ln.geometry.attributes.position.needsUpdate = true;
+    if (state === 'race' && v > 15 && !flyH && Math.random() < .7) {   // spray from the tyres
+      const [x, y] = playerScreen(0), kk = fx.width / 400;
+      for (const sx of [-1, 1]) emit(x + sx * 46 * kk, y + 8 * kk, sx * (40 + Math.random() * 120) * kk, -(40 + Math.random() * 120) * kk, .35, 'rgba(230,236,245,.22)', (2.5 + Math.random() * 3.5) * kk, 'dust');
+    }
+  }
+  if (AC && noiseBuf && !R.snd && R.a > .02) { const s2 = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s2.buffer = noiseBuf; s2.loop = true; f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0; s2.connect(f); f.connect(g); g.connect(master); s2.start(); R.snd = { s2, g }; }
+  if (R.snd) R.snd.g.gain.value = muted ? 0 : .05 * R.a;
+}
 function snowStep(dt){
   if (!SNOW) return;
   const S = SNOW, p = S.pos, cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, B = S.B;
@@ -3158,11 +3208,11 @@ function renderHome(){
 }
 function renderTracks(){
   const L = T[lang], box = $('trackList'); box.innerHTML = '';
-  { const DN = { el: ['Μέρα', 'Νύχτα', 'Ώρα'], en: ['Day', 'Night', 'Time'], es: ['Día', 'Noche', 'Hora'], pt: ['Dia', 'Noite', 'Hora'], de: ['Tag', 'Nacht', 'Zeit'], fr: ['Jour', 'Nuit', 'Heure'], tr: ['Gündüz', 'Gece', 'Saat'] }[lang] || ['Day', 'Night', 'Time'];
+  { const DN = { el: ['Μέρα', 'Νύχτα', 'Καιρός', 'Βροχή'], en: ['Day', 'Night', 'Weather', 'Rain'], es: ['Día', 'Noche', 'Clima', 'Lluvia'], pt: ['Dia', 'Noite', 'Clima', 'Chuva'], de: ['Tag', 'Nacht', 'Wetter', 'Regen'], fr: ['Jour', 'Nuit', 'Météo', 'Pluie'], tr: ['Gündüz', 'Gece', 'Hava', 'Yağmur'] }[lang] || ['Day', 'Night', 'Weather', 'Rain'];
     const o = document.createElement('div'); o.className = 'opt dn';
-    o.innerHTML = '<span class="lab">' + DN[2] + '</span><div class="seg" id="segNight"><button type="button" data-v="day">' + DN[0] + '</button><button type="button" data-v="night">' + DN[1] + '</button></div>';
-    box.appendChild(o); segSet('segNight', NIGHT ? 'night' : 'day');
-    o.querySelectorAll('button').forEach(b => b.onclick = () => { NIGHT = b.dataset.v === 'night'; store.set('bullrun_night', NIGHT ? '1' : '0'); segSet('segNight', NIGHT ? 'night' : 'day'); }); }
+    o.innerHTML = '<span class="lab">' + DN[2] + '</span><div class="seg" id="segNight"><button type="button" data-v="day">' + DN[0] + '</button><button type="button" data-v="night">' + DN[1] + '</button><button type="button" data-v="rain">' + DN[3] + '</button></div>';
+    box.appendChild(o); segSet('segNight', TIME);
+    o.querySelectorAll('button').forEach(b => b.onclick = () => { TIME = b.dataset.v; NIGHT = TIME === 'night'; store.set('bullrun_night', String(TIMES.indexOf(TIME))); segSet('segNight', TIME); }); }
   $('starSum2').textContent = starTotal() + ' / ' + TRACKS.length * 3;
   for (let m = 0; m < 4; m++) {
     const sec = document.createElement('section'); sec.className = 'mkt' + (m === 3 ? ' special' : '');
@@ -4009,7 +4059,7 @@ function mirrorRender(){
     roadAt(sP - 40, d * .7, tmpV, n2); tmpV.addScaledVector(n2, .6 + flyH * .5);
     mirror.cam.up.copy(n1); mirror.cam.lookAt(tmpV);
     const pv = player.visible; player.visible = false; const fog = scene.fog;
-    if (SNOW) SNOW.pts.visible = false; renderer.setRenderTarget(mirror.rt); renderer.render(scene, mirror.cam); renderer.setRenderTarget(null); if (SNOW) SNOW.pts.visible = true;
+    if (SNOW) SNOW.pts.visible = false; const rv0 = RAIN.ln.visible; RAIN.ln.visible = false; renderer.setRenderTarget(mirror.rt); renderer.render(scene, mirror.cam); renderer.setRenderTarget(null); if (SNOW) SNOW.pts.visible = true; RAIN.ln.visible = rv0;
     player.visible = pv; scene.fog = fog;
   }
   const ac = renderer.autoClear; renderer.autoClear = false;

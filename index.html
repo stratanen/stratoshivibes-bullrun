@@ -1862,6 +1862,37 @@ const flyShadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2).rotateX(-Math
 flyShadow.visible = false; scene.add(flyShadow);
 const flameMat = new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color('#5fd8ff').multiplyScalar(2.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
 const flames = [-1, 1].map(sx => { const m = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1.6).rotateX(-Math.PI / 2).translate(0, 0, -.7), flameMat); m.position.set(sx * .36, .3, -2.3); player.add(m); return m; });
+/* headlights: two soft beams and a pool of light on the road in front of the car, shown on night tracks */
+const headL = (() => {
+  const g = new THREE.Group(), cone = new THREE.CylinderGeometry(.18, 3.2, 16, 18, 1, true).rotateX(Math.PI / 2).translate(0, 0, 8);
+  const cc = new Float32Array(cone.attributes.position.count * 3); for (let i = 0; i < cone.attributes.position.count; i++) { const z = cone.attributes.position.getZ(i), f = Math.max(0, 1 - z / 16) * .55; cc[i * 3] = f; cc[i * 3 + 1] = f * .96; cc[i * 3 + 2] = f * .85; }
+  cone.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  const bm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 22).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: '#ffe2b0', transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  pool.position.set(0, .06, 15); g.add(pool);
+  g.visible = false; player.add(g); return { g, bm, pool, a: 0 };
+})();
+/* tyre marks: dark strips left on the road by a drift or a hard stop (a ring of 700 quads) */
+const SKID = (() => {
+  const N = 700, im = new THREE.InstancedMesh(new THREE.PlaneGeometry(.3, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0b0a12', transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), N);
+  im.count = 0; im.frustumCulled = false; im.renderOrder = 1; scene.add(im); return { im, N, i: 0, prev: [new THREE.Vector3(), new THREE.Vector3()], on: false };
+})();
+const _sk = new THREE.Vector3(), _skM = new THREE.Matrix4(), _skC = new THREE.Vector3(), _skQ = new THREE.Quaternion(), _skF = new THREE.Vector3();
+function skidTick(on){
+  if (!on) { SKID.on = false; return; }
+  [-.78, .78].forEach((sx, w) => {
+    _sk.set(sx, .05, -1.35); player.localToWorld(_sk);
+    const pv = SKID.prev[w], L = SKID.on ? pv.distanceTo(_sk) : 0;
+    if (L > .05 && L < 6) {
+      _skC.addVectors(pv, _sk).multiplyScalar(.5); _skF.subVectors(_sk, pv).normalize();
+      _skQ.copy(player.quaternion); const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(_skQ); _skQ.premultiply(new THREE.Quaternion().setFromUnitVectors(fwd, _skF));
+      _skM.compose(_skC, _skQ, _s.set(1, 1, L + .04));
+      SKID.im.setMatrixAt(SKID.i, _skM); SKID.i = (SKID.i + 1) % SKID.N; SKID.im.count = Math.max(SKID.im.count, SKID.i);
+    }
+    pv.copy(_sk);
+  });
+  SKID.on = true; SKID.im.instanceMatrix.needsUpdate = true;
+}
 const tokenIM = new THREE.InstancedMesh(tokenGeo, [MAT.tokenRim, MAT.tokenFace, MAT.tokenFace], 260); tokenIM.count = 0; tokenIM.frustumCulled = false; scene.add(tokenIM);
 const nitroIM = new THREE.InstancedMesh(nitroGeo, [MAT.nitro, MAT.nitroCap], 12); nitroIM.count = 0; nitroIM.frustumCulled = false; scene.add(nitroIM);
 const flyIM = new THREE.InstancedMesh(flyGeo, MAT.fly, 8); flyIM.count = 0; flyIM.frustumCulled = false; scene.add(flyIM);
@@ -1878,6 +1909,7 @@ const parts = [], streaks = []; for (let i = 0; i < 26; i++) streaks.push({ a: 0
 const kmh = () => Math.round(v * 3.6);
 
 function reset(seed){
+  SKID.im.count = 0; SKID.i = 0; SKID.on = false;
   for (const [, ch] of chunks) freeChunk(ch); chunks.clear();
   TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0; gen.li = 0; BRC = []; BRT = [];
   brPrepare();
@@ -2593,7 +2625,7 @@ function update(dt){
     if (v > MAXV * .2 && state === 'race') {
       v -= v * 1.3 * dt * (1 - .7 * tw); shake = Math.max(shake, .12);
       const [x, y] = playerScreen(.5), kk = fx.width / 400;
-      for (let i = 0; i < 2; i++) emit(x + Math.sign(d) * 70 * kk, y, -Math.sign(d) * Math.random() * 300 * kk, (Math.random() * 300 + 100) * kk, .3, '#ffd27a', 2 * kk, 'spark');
+      for (let i = 0; i < 5; i++) emit(x + Math.sign(d) * 70 * kk, y + (Math.random() - .5) * 14 * kk, -Math.sign(d) * (80 + Math.random() * 420) * kk, -(Math.random() * 380 - 60) * kk, .25 + Math.random() * .3, ['#fff4c2', '#ffd27a', '#ff9a3a'][(Math.random() * 3) | 0], (1.6 + Math.random() * 1.8) * kk, 'spark');
       scrapeT -= dt; if (scrapeT <= 0) { scrapeT = .12; noise(.12, 2600, .07); }
     }
   }
@@ -2725,6 +2757,9 @@ function render(dt){
   under.material.opacity = flyH > 0 ? .9 : BIOMES[curB].night ? .7 : .28;
   const nf = nitroFx; flames.forEach(f => { f.visible = nf > .05; f.scale.set(.8 + Math.random() * .4, 1, nf * (.8 + Math.random() * .5)); });
   MAT.tail.emissiveIntensity = braking || hitT > .5 ? 3 : (BIOMES[curB].night ? 2.2 : 2);
+  { const want = BIOMES[curB].night && state !== 'garage' && fallT <= 0 ? 1 : 0; headL.a += clamp(want - headL.a, -dt * 2, dt * 2);
+    headL.g.visible = headL.a > .02; headL.bm.opacity = .32 * headL.a; headL.pool.material.opacity = .3 * headL.a; }
+  skidTick(state === 'race' && !flyH && fallT <= 0 && v > 6 && (drift > .25 || (braking && v > MAXV * .45) || Math.abs(d) >= X_MAX - .01));
   if (chasers.length) {
     const ph = Math.floor(tNow * 7) % 2;
     for (const c of chasers) { placeCar(c.mesh, c.s, c.d, LIQ_LEN, 0, 0); const [l1, l2] = c.mesh.userData.lights; l1.material = ph ? LIQ_LIGHT_R : LIQ_LIGHT_OFF; l2.material = ph ? LIQ_LIGHT_OFF : LIQ_LIGHT_A; }
@@ -2811,7 +2846,7 @@ function drawFx(){
   const k = w / 400;
   for (const p of parts) {
     const a = clamp(p.life / p.max, 0, 1);
-    if (p.type === 'spark') { fctx.strokeStyle = p.col; fctx.globalAlpha = a; fctx.lineWidth = p.size; fctx.beginPath(); fctx.moveTo(p.x, p.y); fctx.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); fctx.stroke(); }
+    if (p.type === 'spark') { fctx.globalCompositeOperation = 'lighter'; fctx.strokeStyle = p.col; fctx.lineCap = 'round'; fctx.globalAlpha = a * .35; fctx.lineWidth = p.size * 3.2; fctx.beginPath(); fctx.moveTo(p.x, p.y); fctx.lineTo(p.x - p.vx * .03, p.y - p.vy * .03); fctx.stroke(); fctx.globalAlpha = a; fctx.lineWidth = p.size; fctx.stroke(); fctx.globalCompositeOperation = 'source-over'; }
     else if (p.type === 'txt') { fctx.globalAlpha = a; fctx.fillStyle = '#fff'; fctx.font = 'italic 900 ' + Math.round(24 * k) + 'px ' + DF; fctx.textAlign = 'center'; fctx.textBaseline = 'middle'; fctx.fillText('+1', p.x, p.y); }
     else if (p.type === 'tok') { fctx.globalAlpha = a; fctx.fillStyle = p.col; const s = p.size; fctx.beginPath(); fctx.moveTo(p.x, p.y - s); fctx.lineTo(p.x + s, p.y); fctx.lineTo(p.x, p.y + s); fctx.lineTo(p.x - s, p.y); fctx.closePath(); fctx.fill(); }
     else if (p.type === 'steam') { fctx.globalAlpha = Math.min(1, (1 - a) * 6) * a * .62; const s2 = p.size * 2; fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.drawImage(p.img, -s2 / 2, -s2 / 2, s2, s2); fctx.restore(); }
@@ -2825,6 +2860,7 @@ function drawFx(){
     for (const s of streaks) { const ca = Math.cos(s.a), sa = Math.sin(s.a); fctx.globalAlpha = inten * clamp(s.r, 0, 1) * .45; fctx.beginPath(); fctx.moveTo(vx + ca * s.r * RR, vy + sa * s.r * RR); fctx.lineTo(vx + ca * (s.r + s.l) * RR, vy + sa * (s.r + s.l) * RR); fctx.stroke(); }
     fctx.globalAlpha = 1;
   }
+  if (nitroFx > .03 && state === 'race') { const gr = fctx.createRadialGradient(w / 2, h * .45, Math.min(w, h) * .35, w / 2, h * .45, Math.max(w, h) * .75); gr.addColorStop(0, 'rgba(60,200,255,0)'); gr.addColorStop(1, 'rgba(60,200,255,' + (nitroFx * .32).toFixed(3) + ')'); fctx.fillStyle = gr; fctx.fillRect(0, 0, w, h); }
   if (flashT > 0) { fctx.fillStyle = 'rgba(255,255,255,' + (flashT * .5) + ')'; fctx.fillRect(0, 0, w, h); }
 }
 

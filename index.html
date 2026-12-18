@@ -375,7 +375,7 @@ html.play:not(.gpbill) #tShop{display:none!important}
 .go.friends{background:linear-gradient(90deg,#b47bff,#ff5fd2);color:#1a0626;box-shadow:0 6px 22px rgba(180,123,255,.32);font-size:20px;align-items:center}
 .go.friends .dn{display:flex;flex-direction:column;gap:2px}.go.friends .dn>span{white-space:nowrap}
 @media (orientation:landscape) and (min-width:700px){.home .mainbtns .go.friends{grid-column:1/-1;min-height:60px}}
-.rvtag{position:fixed;left:0;top:0;z-index:2;pointer-events:none;font:800 12px var(--fb);color:#fff;background:rgba(10,6,28,.62);border:1px solid var(--c,#fff);border-radius:999px;padding:2px 8px;white-space:nowrap;will-change:transform}
+.rvtag{position:fixed;left:0;top:0;z-index:2;pointer-events:none;font:800 11px var(--fb);opacity:.85;color:#fff;background:rgba(10,6,28,.62);border:1px solid var(--c,#fff);border-radius:999px;padding:2px 8px;white-space:nowrap;will-change:transform}
 .hpos{font:800 13px var(--fb);color:var(--ink);opacity:.95;margin-top:2px;letter-spacing:.03em}.hpos b{font-size:16px}
 .hpos .live{font-style:normal;background:#ff2340;color:#fff;border-radius:4px;padding:0 4px;margin-right:6px;font-size:10px;vertical-align:2px}
 .rvres{margin:0 0 10px}.rvres ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
@@ -3695,7 +3695,7 @@ let myName = (store.get('bullrun_name') || '').slice(0, 14);
 const RIVAL_COLS = ['#2ec8ff', '#ffd04a', '#b47bff', '#5ff5bf', '#ff8a3a'];
 let rivals = [];
 const ghostMats = new Map();
-function ghostMat(hex){ if (!ghostMats.has(hex)) { const m = carMats(hex).map((x, i) => { const c = x.clone(); c.transparent = true; c.opacity = i === 0 ? .62 : .42; c.depthWrite = false; if (i === 0 && c.emissive) { c.emissive = new THREE.Color(hex); c.emissiveIntensity = .55; } return c; }); ghostMats.set(hex, m); } return ghostMats.get(hex); }
+function ghostMat(hex){ if (!ghostMats.has(hex)) { const m = carMats(hex).map((x, i) => { const c = x.clone(); c.transparent = true; c.opacity = i === 0 ? .5 : .32; c.depthWrite = false; if (c.emissive) { c.emissive = new THREE.Color(hex); c.emissiveIntensity = i === 0 ? .12 : 0; } return c; }); ghostMats.set(hex, m); } return ghostMats.get(hex); }
 const rvPool = [];
 function rvMesh(hex, solid){ let m = rvPool.find(x => !x.visible); if (!m) { m = new THREE.Mesh(CAR_GEO.sport, carMats(hex)); scene.add(m); rvPool.push(m); } m.material = solid ? carMats(hex) : ghostMat(hex); m.castShadow = !!solid; m.visible = true; return m; }
 function rvTag(r){ const el = document.createElement('div'); el.className = 'rvtag'; el.textContent = r.name; el.style.setProperty('--c', r.hex); document.body.appendChild(el); return el; }
@@ -3801,7 +3801,7 @@ function rvRender(){
     r.mesh.visible = show && !behind;
     if (show) { trackAt(p.s + PLEN / 2, tA); placeCar(r.mesh, p.s, p.d, PLEN, 0, 0); if (p.h > 0) r.mesh.position.addScaledVector(carN, p.h); }
     /* name tag above the car, only while it is close and in front of the camera */
-    let on = show && !behind && p.s > sP - 40 && p.s < sP + 160;
+    let on = show && !behind && p.s > sP - 40 && p.s < sP + 160 && (r.kind !== 'ghost' || t < 4);
     if (on) { _pv.copy(r.mesh.position); _pv.addScaledVector(carN, 2.2); _pv.project(camera); on = _pv.z < 1 && Math.abs(_pv.x) < 1.05 && Math.abs(_pv.y) < 1.05; }
     if (on) { r.tag.style.transform = 'translate(' + ((_pv.x * .5 + .5) * W).toFixed(1) + 'px,' + ((-_pv.y * .5 + .5) * H).toFixed(1) + 'px) translate(-50%,-100%)'; }
     if (r.tag.hidden === on) r.tag.hidden = !on;

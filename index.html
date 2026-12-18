@@ -181,6 +181,7 @@ html.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!importan
 .tlist{display:grid;gap:16px}
 .mkt h3{margin:0 0 8px;display:flex;align-items:center;gap:8px;font:800 11px var(--fb);letter-spacing:.2em;color:var(--dim)}
 .mkt h3 i{width:10px;height:10px;border-radius:3px;display:block}
+.opt.dn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
 .trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .trk{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);cursor:pointer;text-align:left;min-width:0;color:var(--ink)}
 .trk b{font:italic 900 15px/1.1 var(--fd);letter-spacing:.01em;text-wrap:balance;hyphens:auto;overflow-wrap:anywhere;max-width:100%}
@@ -960,6 +961,17 @@ const BIOMES = [
     asphalt:'#2b2a42', curb:['#26e3ff','#ff4fd8'], dash:'#e8ecff', rail:'#3fe6ff', props:'bear' }
 ];
 const col = h => new THREE.Color(h);
+/* night versions of Bull Market and Halving Canyon (BIOMES[3], [4]); a Day/Night switch on the track list picks them */
+BIOMES.push(
+  Object.assign({}, BIOMES[0], { top:'#040822', mid:'#121c56', hor:'#33307a', sunC:'#7c86c8', sunDir:[.35,.26,1], fog:'#121842', fogN:110, fogF:880,
+    ground:['#1b3a3c','#183438','#1f4242','#152f33'], shoulder:'#353656', mtn:['#2a3274','#191d4c'], hill:['#1d3a4c','#142a3a'],
+    hemiS:'#7a8ad8', hemiG:'#181430', hemiI:.85, light:'#b6c2ff', lightI:.8, env:.35, night:true,
+    asphalt:'#2c2b44', curb:['#ff3b5c','#e8ecff'], dash:'#eef0ff', rail:'#ffd38c' }),
+  Object.assign({}, BIOMES[1], { top:'#090520', mid:'#2a1450', hor:'#83305e', sunC:'#a8789a', sunDir:[-.4,.24,1], fog:'#2a1740', fogN:110, fogF:860,
+    ground:['#4a2e3c','#442a38','#523242','#3c2634'], shoulder:'#58404e', mtn:['#5c2e4c','#3a1c36'], hill:['#4c2638','#341a2a'],
+    hemiS:'#d08ac0', hemiG:'#22102a', hemiI:.85, light:'#ffc2a8', lightI:.75, env:.35, night:true,
+    asphalt:'#302a40', curb:['#ff7a2e','#ffe6c8'], dash:'#ffd04a', rail:'#ffb03a' }));
+let NIGHT = store.get('bullrun_night') === '1';
 /* winter season: 1 Dec - 6 Jan the three markets get snow, pines, snowmen, Christmas trees and falling snow (?winter=1 / ?winter=0 to test) */
 const WINTER = (() => { const q = location.search; if (/[?&]winter=1\b/.test(q)) return true; if (/[?&]winter=0\b/.test(q)) return false;
   const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); })();
@@ -972,6 +984,8 @@ if (WINTER) {
     hemiS:'#ffe8ee', hemiG:'#9a7c98', hemiI:.85, light:'#ffe0c4', lightI:1.85, props:'winter2' });
   Object.assign(BIOMES[2], { ground:['#39426e','#333b66','#414b7a','#2e355c'], shoulder:'#4a5284', hill:['#3a3f78','#262a5a'],
     curb:['#ff3b4e','#3fe08a'] });
+  const snowNight = { ground:['#3c4776','#36406e','#424e80','#303964'], shoulder:'#56608e', mtn:['#8a9ad2','#36427a'], hill:['#5a689e','#323c6e'], curb:['#ff3b4e','#3fe08a'] };
+  Object.assign(BIOMES[3], snowNight, { props:'winter' }); Object.assign(BIOMES[4], snowNight, { props:'winter2', hor:'#5a3a82', fog:'#262a52', mid:'#22205a' });
 }
 
 /* ================= no WebGL: explain instead of a broken menu ================= */
@@ -1484,7 +1498,7 @@ function roadAt(s, d, v, n){
   (n || ROAD_N).set(-rx * sr, cr, -rz * sr);
   return v;
 }
-const biomeAt = s => mode === 'track' ? TR.b : Math.floor(Math.max(0, s) / CP_LEN) % 3;
+const biomeAt = s => mode === 'track' ? (NIGHT && TR.b < 2 ? TR.b + 3 : TR.b) : Math.floor(Math.max(0, s) / CP_LEN) % 3;
 const groundDrop = a => a < 9.2 ? -.04 : -Math.min(2.2, (a - 9.2) * .045);
 
 /* ================= chunks ================= */
@@ -1699,17 +1713,19 @@ function buildChunk(ci){
     for (let s = s0 + r() * 24; s < s0 + CHUNK; s += 20 + r() * 22) { const sg = r() < .5 ? -1 : 1, k = .7 + r() * 1.8; add('rockSnow', placeMatrix(s, sg * (13.4 + r() * 38), r() * TAU, [k, k * (.7 + r() * .5), k])); }
     for (let s = s0 + 30 + r() * 40; s < s0 + CHUNK; s += 70 + r() * 60) { const sg = r() < .5 ? -1 : 1; add('snowman', placeMatrix(s, sg * (11.6 + r() * 3), sg > 0 ? -Math.PI / 2 : Math.PI / 2, [1, 1, 1])); }
     for (let s = s0 + 50 + r() * 30; s < s0 + CHUNK; s += 110 + r() * 80) { const sg = r() < .5 ? -1 : 1, m = placeMatrix(s, sg * (13 + r() * 4), r() * TAU, [1, 1, 1]); add('xmasTree', m); add('xmasBulbs', m); }
+    if (w2 && B.night) for (let s = s0 + 15; s < s0 + CHUNK; s += 40) { const sg = ((s / 40) | 0) % 2 ? 1 : -1; add('lampN', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1])); }
     if (w2) for (let s = s0 + r() * 40; s < s0 + CHUNK; s += 55 + r() * 40) { const sg = r() < .5 ? -1 : 1, w = 18 + r() * 26, h = 22 + r() * 45; add('mesaSnow', placeMatrix(s, sg * (75 + r() * 110), r() * TAU, [w, h, w * (.7 + r() * .5)], -1)); }
-    else for (let s = s0 + 20; s < s0 + CHUNK; s += 50) for (const sg of [-1, 1]) add('lamp', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1]));
+    else for (let s = s0 + 20; s < s0 + CHUNK; s += 50) for (const sg of [-1, 1]) add(B.night ? 'lampN' : 'lamp', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1]));
   } else if (B.props === 'bull') {
     for (let s = s0 + r() * 8; s < s0 + CHUNK; s += 10 + r() * 6) { const sg = r() < .5 ? -1 : 1; add('palm' + ((r() * 3) | 0), placeMatrix(s, sg * (11.4 + r() * 10), r() * TAU, [1, 1, 1].map(v => v * (.85 + r() * .35)))); }
     for (let s = s0 + r() * 20; s < s0 + CHUNK; s += 22 + r() * 18) { const sg = r() < .5 ? -1 : 1; add('palm' + ((r() * 3) | 0), placeMatrix(s, sg * (24 + r() * 30), r() * TAU, [1.1, 1.1, 1.1])); }
     for (let s = s0 + r() * 30; s < s0 + CHUNK; s += 25 + r() * 25) { const sg = r() < .5 ? -1 : 1, k = .6 + r() * 1.6; add('rockBull', placeMatrix(s, sg * (13.4 + r() * 40), r() * TAU, [k, k, k])); }
-    for (let s = s0 + 20; s < s0 + CHUNK; s += 50) for (const sg of [-1, 1]) add('lamp', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1]));
+    for (let s = s0 + 20; s < s0 + CHUNK; s += (B.night ? 30 : 50)) for (const sg of [-1, 1]) add(B.night ? 'lampN' : 'lamp', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1]));
   } else if (B.props === 'canyon') {
     for (let s = s0 + r() * 8; s < s0 + CHUNK; s += 9 + r() * 7) { const sg = r() < .5 ? -1 : 1; add('cact' + ((r() * 2) | 0), placeMatrix(s, sg * (10.9 + r() * 18), r() * TAU, [1, 1, 1].map(v => v * (.8 + r() * .5)))); }
     for (let s = s0 + r() * 10; s < s0 + CHUNK; s += 14 + r() * 14) { const sg = r() < .5 ? -1 : 1, k = 1 + r() * 2.6; add('rockC' + ((r() * 2) | 0), placeMatrix(s, sg * (12.4 + r() * 35), r() * TAU, [k, k * (.8 + r() * .6), k])); }
     for (let s = s0 + r() * 40; s < s0 + CHUNK; s += 55 + r() * 40) { const sg = r() < .5 ? -1 : 1, w = 18 + r() * 26, h = 22 + r() * 45; add('mesa', placeMatrix(s, sg * (75 + r() * 110), r() * TAU, [w, h, w * (.7 + r() * .5)], -1)); }
+    if (B.night) for (let s = s0 + 15; s < s0 + CHUNK; s += 40) { const sg = ((s / 40) | 0) % 2 ? 1 : -1; add('lampN', placeMatrix(s, sg * 9.7, sg > 0 ? 0 : Math.PI, [1, 1, 1])); }
   } else {
     for (const sg of [-1, 1]) { let s = s0 + r() * 4; while (s < s0 + CHUNK) { const w = 9 + r() * 6, d = 10 + r() * 8, h = 14 + r() * 48; add('bldg', placeMatrix(s + w / 2, sg * (14.9 + d / 2 + r() * 4), 0, [w, h, d])); s += w + 1 + r() * 3; } }
     for (const sg of [-1, 1]) for (let s = s0 + 30 + r() * 20; s < s0 + CHUNK; s += 60 + r() * 40) { const w = 12 + r() * 8, h = 40 + r() * 60; add('bldg', placeMatrix(s, sg * (40 + r() * 25), 0, [w, h, w])); }
@@ -1815,8 +1831,9 @@ function cityRing(R, n, hMin, hMax, base, lit, seed){
 const FAR = BIOMES.map((B, i) => {
   const g = new THREE.Group(), hz = col(B.hor);
   const haze = (h, t) => '#' + col(h).lerp(hz, t).getHexString();
-  g.add(ring(3300, 40, 220, 620, haze(B.mtn[0], .35), haze(B.mtn[1], .35), 10 + i, i === 1));
-  g.add(ring(2300, 46, 70, 260, haze(B.hill[0], .25), haze(B.hill[1], .25), 20 + i, i === 1));
+  g.add(ring(3300, 40, 220, 620, haze(B.mtn[0], .35), haze(B.mtn[1], .35), 10 + i % 3, i % 3 === 1));
+  g.add(ring(2300, 46, 70, 260, haze(B.hill[0], .25), haze(B.hill[1], .25), 20 + i % 3, i % 3 === 1));
+  if (i === 3) g.add(cityRing(1700, 120, 25, 120, '#1d1a46', '#ffb86a', 31));
   if (i === 0) g.add(cityRing(1700, 120, 25, 120, haze('#e8a6c6', .3), haze('#ffd2b8', .2), 31));
   if (i === 2) g.add(cityRing(1600, 160, 40, 220, '#1b1a48', '#4a2a8a', 32));
   if (B.night) {
@@ -2079,7 +2096,7 @@ function musicTick(){
   const full = state === 'race' || state === 'ending';
   while (MUS.next < AC.currentTime + .4) {
     const t = MUS.next, st = MUS.step % 16;
-    if (st === 0) { MUS.bar++; const want = rockOn && racing ? 3 : curB; if (want !== MUS.song && (MUS.bar % 4 === 1 || want === 3 || MUS.song === 3)) { MUS.song = want; if (want === 3) MUS.bar = 0; } }
+    if (st === 0) { MUS.bar++; const want = rockOn && racing ? 3 : curB % 3; if (want !== MUS.song && (MUS.bar % 4 === 1 || want === 3 || MUS.song === 3)) { MUS.song = want; if (want === 3) MUS.bar = 0; } }
     const S = SONGS[MUS.song], sd = 60 / S.bpm / 4;
     if (S.rock && MUS.chaseSrc) { MUS.next += sd; MUS.step++; continue; }   // the recorded track is playing
     if (S.rock) {
@@ -3064,6 +3081,11 @@ function renderHome(){
 }
 function renderTracks(){
   const L = T[lang], box = $('trackList'); box.innerHTML = '';
+  { const DN = { el: ['Μέρα', 'Νύχτα', 'Ώρα'], en: ['Day', 'Night', 'Time'], es: ['Día', 'Noche', 'Hora'], pt: ['Dia', 'Noite', 'Hora'], de: ['Tag', 'Nacht', 'Zeit'], fr: ['Jour', 'Nuit', 'Heure'], tr: ['Gündüz', 'Gece', 'Saat'] }[lang] || ['Day', 'Night', 'Time'];
+    const o = document.createElement('div'); o.className = 'opt dn';
+    o.innerHTML = '<span class="lab">' + DN[2] + '</span><div class="seg" id="segNight"><button type="button" data-v="day">☀ ' + DN[0] + '</button><button type="button" data-v="night">☾ ' + DN[1] + '</button></div>';
+    box.appendChild(o); segSet('segNight', NIGHT ? 'night' : 'day');
+    o.querySelectorAll('button').forEach(b => b.onclick = () => { NIGHT = b.dataset.v === 'night'; store.set('bullrun_night', NIGHT ? '1' : '0'); segSet('segNight', NIGHT ? 'night' : 'day'); }); }
   $('starSum2').textContent = starTotal() + ' / ' + TRACKS.length * 3;
   for (let m = 0; m < 4; m++) {
     const sec = document.createElement('section'); sec.className = 'mkt' + (m === 3 ? ' special' : '');

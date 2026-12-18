@@ -3796,10 +3796,12 @@ function rvRender(){
     else p = r.left ? { s: r.s, d: r.d, h: 0 } : netAt(r, t);
     r.s = p.s; r.d = p.d;
     const show = !(r.left || (r.fin != null && t - r.fin > 1.5)) && Math.abs(p.s - sP) < 700;
-    r.mesh.visible = show;
+    // a rival right behind you, between you and the camera, is hidden: it would cover the screen
+    const behind = p.s < sP + 2 && p.s > sP - 16 && Math.abs(p.d - d) < 3.2;
+    r.mesh.visible = show && !behind;
     if (show) { trackAt(p.s + PLEN / 2, tA); placeCar(r.mesh, p.s, p.d, PLEN, 0, 0); if (p.h > 0) r.mesh.position.addScaledVector(carN, p.h); }
     /* name tag above the car, only while it is close and in front of the camera */
-    let on = show && p.s > sP - 40 && p.s < sP + 160;
+    let on = show && !behind && p.s > sP - 40 && p.s < sP + 160;
     if (on) { _pv.copy(r.mesh.position); _pv.addScaledVector(carN, 2.2); _pv.project(camera); on = _pv.z < 1 && Math.abs(_pv.x) < 1.05 && Math.abs(_pv.y) < 1.05; }
     if (on) { r.tag.style.transform = 'translate(' + ((_pv.x * .5 + .5) * W).toFixed(1) + 'px,' + ((-_pv.y * .5 + .5) * H).toFixed(1) + 'px) translate(-50%,-100%)'; }
     if (r.tag.hidden === on) r.tag.hidden = !on;

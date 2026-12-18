@@ -1443,6 +1443,77 @@ function xmasBulbGeo(){
   parts.push(paint(new THREE.OctahedronGeometry(.45, 0).translate(0, 9.2, 0), '#ffd23a'));
   return mergeColored(parts);
 }
+/* landmarks: each of the first nine tracks has its own giant scenery (body + glowing parts), so every road looks like itself */
+function lmCandle(h, body, glow){
+  const b = [paint(new THREE.BoxGeometry(5, h, 5).translate(0, 6 + h / 2, 0), body)], g = [];
+  b.push(paint(new THREE.BoxGeometry(.7, 6, .7).translate(0, 3, 0), '#2a2838'), paint(new THREE.BoxGeometry(.7, 7, .7).translate(0, 6 + h + 3.5, 0), '#2a2838'));
+  for (const sx of [-1, 1]) g.push(paint(new THREE.BoxGeometry(.25, h, .25).translate(sx * 2.55, 6 + h / 2, 2.55), glow), paint(new THREE.BoxGeometry(.25, h, .25).translate(sx * 2.55, 6 + h / 2, -2.55), glow));
+  return [mergeColored(b), mergeColored(g)];
+}
+function lmBuild(){
+  const L = {};
+  { // t1 Bull Boulevard: gold horn gates over the road
+    const b = [], g = [];
+    for (const sx of [-1, 1]) { b.push(paint(new THREE.BoxGeometry(1.6, 13, 1.6).translate(sx * 11.5, 6.5, 0), '#3a3456'));
+      const horn = new THREE.TorusGeometry(6, .8, 8, 22, Math.PI * .8).rotateZ(-Math.PI * .35).translate(8.8, 18.35, 0);   // bulges outward, tip curls back in
+      b.push(paint(sx > 0 ? horn : horn.rotateY(Math.PI), '#e8b84a')); }
+    b.push(paint(new THREE.BoxGeometry(24.6, 1.4, 1.4).translate(0, 13, 0), '#3a3456'));
+    g.push(paint(new THREE.BoxGeometry(22, .35, .35).translate(0, 12.2, .8), '#ff4fd8'), paint(new THREE.BoxGeometry(22, .35, .35).translate(0, 12.2, -.8), '#14f0a0'));
+    L.t1 = { over: true, gap: 380, parts: [[mergeColored(b), mergeColored(g)]] };
+  }
+  L.t2 = { gap: 130, d: [30, 64], sc: 1.4, parts: [lmCandle(16, '#18c47c', '#8dffc4'), lmCandle(26, '#14b06e', '#8dffc4'), lmCandle(38, '#1fd88a', '#b8ffe0')] };
+  { // t3 All-Time High: rockets on launch pads
+    const b = [], g = [];
+    b.push(paint(new THREE.CylinderGeometry(5, 5.5, 2, 12).translate(0, 1, 0), '#4a4862'));
+    b.push(paint(new THREE.CylinderGeometry(2.2, 2.2, 20, 14).translate(0, 13, 0), '#f2f0f8'), paint(new THREE.ConeGeometry(2.2, 7, 14).translate(0, 26.5, 0), '#ff3a5c'));
+    for (let k = 0; k < 3; k++) b.push(paint(new THREE.BoxGeometry(.35, 5, 3).translate(0, 5.5, 2.6).rotateY(k * TAU / 3), '#ff3a5c'));
+    g.push(paint(new THREE.CylinderGeometry(.9, .9, .2, 12).translate(0, 18, 2.25).rotateY(.3), '#3fe6ff'), paint(new THREE.ConeGeometry(1.6, 3.5, 10).rotateX(Math.PI).translate(0, 1.6, 0), '#ffb03a'));
+    L.t3 = { gap: 190, d: [30, 56], sc: 1.3, parts: [[mergeColored(b), mergeColored(g)]] };
+  }
+  { // t4 Halving Pass: giant coins split in two
+    const b = [], g = [];
+    for (const sx of [-1, 1]) { b.push(paint(new THREE.CylinderGeometry(9, 9, 1.6, 28, 1, false, sx > 0 ? 0 : Math.PI, Math.PI).rotateX(Math.PI / 2).rotateZ(sx * .12).translate(sx * 1.6, 11, 0), '#e8b84a'));
+      g.push(paint(new THREE.TorusGeometry(7.2, .3, 6, 28, Math.PI).rotateZ(sx > 0 ? -Math.PI / 2 : Math.PI / 2).rotateZ(sx * .12).translate(sx * 1.6, 11, .9), '#fff2b0')); }
+    b.push(paint(new THREE.BoxGeometry(14, 2, 5).translate(0, 1, 0), '#6a5040'));
+    L.t4 = { gap: 210, d: [34, 64], sc: 1.3, parts: [[mergeColored(b), mergeColored(g)]] };
+  }
+  { // t5 Mempool Canyon: towers of glowing blocks, chained
+    const mk = n => { const b = [], g = [], r = rngFrom(n * 7); for (let i = 0; i < n; i++) { const y = 2.2 + i * 4.6, rot = (r() - .5) * .5; b.push(paint(new THREE.BoxGeometry(4.2, 4.2, 4.2).rotateY(rot).translate((r() - .5) * 1.2, y, 0), i % 2 ? '#6a3ac8' : '#3a2a8a'));
+      if (i) g.push(paint(new THREE.CylinderGeometry(.22, .22, 1.4, 6).translate(0, y - 2.3, 0), '#3fe6ff')); g.push(paint(new THREE.BoxGeometry(4.4, .18, 4.4).rotateY(rot).translate(0, y + 2.1, 0), '#c9a6ff')); }
+      return [mergeColored(b), mergeColored(g)]; };
+    L.t5 = { gap: 130, d: [28, 60], sc: 1.3, parts: [mk(3), mk(5), mk(7)] };
+  }
+  { // t6 Four-Year Cycle: glowing rings over the road
+    const b = [], g = [];
+    g.push(paint(new THREE.TorusGeometry(13, .55, 8, 48), '#ffc24a'));
+    for (const sx of [-1, 1]) b.push(paint(new THREE.BoxGeometry(1.2, 3, 1.2).translate(sx * 12.6, 1.5, 0), '#4a3a34'));
+    L.t6 = { over: true, gap: 330, y: 1.5, parts: [[mergeColored(b), mergeColored(g)]] };
+  }
+  { // t7 Bear Avenue: a giant red candle lying across the road on two pillars
+    const b = [], g = [];
+    for (const sx of [-1, 1]) b.push(paint(new THREE.BoxGeometry(1.8, 14, 1.8).translate(sx * 12.5, 7, 0), '#2a2840'));
+    b.push(paint(new THREE.BoxGeometry(22, 4.2, 4.2).translate(0, 15, 0), '#c8283e'), paint(new THREE.BoxGeometry(5, .6, .6).translate(-13.5, 15, 0), '#1a1826'), paint(new THREE.BoxGeometry(5, .6, .6).translate(13.5, 15, 0), '#1a1826'));
+    for (const y of [12.85, 17.15]) for (const z of [-2.15, 2.15]) g.push(paint(new THREE.BoxGeometry(22, .22, .22).translate(0, y, z), '#ff6a80'));
+    L.t7 = { over: true, gap: 300, parts: [[mergeColored(b), mergeColored(g)]] };
+  }
+  { // t8 Liquidation Loop: gantries with red warning beacons
+    const b = [], g = [];
+    for (const sx of [-1, 1]) b.push(paint(new THREE.BoxGeometry(1, 12, 1).translate(sx * 12, 6, 0), '#2a2838'));
+    b.push(paint(new THREE.BoxGeometry(25, 1.2, 1.2).translate(0, 12, 0), '#2a2838'));
+    for (const x of [-8, 0, 8]) { g.push(paint(new THREE.SphereGeometry(1.1, 12, 8).translate(x, 13.4, 0), '#ff2340')); g.push(paint(new THREE.TorusGeometry(1.9, .16, 6, 20).rotateX(Math.PI / 2).translate(x, 13.4, 0), '#ff6a7a')); }
+    g.push(paint(new THREE.BoxGeometry(22, .3, .3).translate(0, 11.2, .7), '#ff2340'));
+    L.t8 = { over: true, gap: 240, parts: [[mergeColored(b), mergeColored(g)]] };
+  }
+  { // t9 Capitulation: broken girders fallen across the road between the towers
+    const mk = (tilt, y) => { const b = [], g = [];
+      b.push(paint(new THREE.BoxGeometry(34, 2.6, 2.6).rotateZ(tilt).translate(0, y, 0), '#353250'), paint(new THREE.BoxGeometry(6, 2.2, 2.2).rotateZ(tilt * -2.5).translate(-9, y + 5, 1.5), '#2c2a44'));
+      g.push(paint(new THREE.BoxGeometry(34, .3, .3).rotateZ(tilt).translate(0, y - 1.45, 1.35), '#ff2340'), paint(new THREE.BoxGeometry(34, .3, .3).rotateZ(tilt).translate(0, y - 1.45, -1.35), '#ff8a3a'));
+      return [mergeColored(b), mergeColored(g)]; };
+    L.t9 = { over: true, gap: 260, parts: [mk(.2, 15), mk(-.26, 16), mk(.12, 14)] };
+  }
+  return L;
+}
+const LM = lmBuild();
 const PROP = {
   palms: [palmGeo(11), palmGeo(23), palmGeo(37)], cacti: [cactusGeo(3), cactusGeo(8)],
   rockBull: rockGeo(5, '#9a8fa8'), rockCanyon: [rockGeo(13, '#c46c46'), rockGeo(17, '#a8573a')], mesa: mesaGeo(4, '#c0613f'),
@@ -1804,6 +1875,17 @@ function buildChunk(ci){
     if (k === 'xmasBulbs') { const im = instanced(PROP.xmasBulbs, MAT.bulb, P[k]); if (im) grp.add(im); continue; }
     const im = instanced(PM[k], MAT.props, P[k], k.startsWith('palm') || k.startsWith('cact') || k.startsWith('pine') || k === 'xmasTree' || k === 'snowman'); if (im) grp.add(im);
     if (k === 'lamp' || k === 'lampN') { const h = instanced(lampHeadGeo, k === 'lampN' ? MAT.lampHeadNight : MAT.lampHead, P[k]); if (h) grp.add(h); }
+  }
+  // landmarks of this track
+  if (mode === 'track' && TR && LM[TR.id] && !BR) {
+    const L = LM[TR.id], lb = L.parts.map(() => []);
+    for (let k = Math.ceil((s0 - 80) / L.gap); k * L.gap + 80 < s0 + CHUNK; k++) {
+      const s = k * L.gap + 80; if (s < s0 || nearGate(s) || nearTwist(s)) continue;
+      const rr = rngFrom((k * 2654435761) >>> 0), pi = (rr() * L.parts.length) | 0;
+      if (L.over) lb[pi].push(placeMatrix(s, 0, 0, [1, 1, 1], L.y || 0));
+      else { const sg = k % 2 ? 1 : -1, sc = (L.sc || 1) * (.9 + rr() * .25); lb[pi].push(placeMatrix(s, sg * (L.d[0] + rr() * (L.d[1] - L.d[0])), rr() * TAU, [sc, sc, sc], -1)); }
+    }
+    lb.forEach((ms, i) => { if (!ms.length) return; const a = instanced(L.parts[i][0], MAT.props, ms, true), g = instanced(L.parts[i][1], MAT.bulb, ms); if (a) grp.add(a); if (g) grp.add(g); });
   }
   // billboards
   if (!BR && r() < (B.night ? .9 : .6) && !nearTwist(s0 + CHUNK / 2) && !nearTwist(s0 + 40) && !nearTwist(s0 + CHUNK - 40)) {

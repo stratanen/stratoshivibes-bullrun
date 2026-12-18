@@ -260,6 +260,13 @@ html.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!importan
 @keyframes starpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
 .goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font:600 12px var(--fb);color:var(--dim);font-variant-numeric:tabular-nums}
 .goals span{display:flex;align-items:center;gap:4px}
+.miss{display:flex;flex-direction:column;gap:4px;margin-top:10px;text-align:left;font:600 12.5px var(--fb);color:var(--dim)}
+.miss .lab{font:800 10px var(--fb);letter-spacing:.18em;text-transform:uppercase;margin-bottom:2px}
+.miss span{display:flex;align-items:center;gap:8px}
+.miss i{width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);display:inline-flex;align-items:center;justify-content:center;font:900 11px var(--fb);font-style:normal;flex:none}
+.miss .ok{color:var(--ink)}.miss .ok i{background:#14f0a0;border-color:#14f0a0;color:#06261a}
+.miss .new b{margin-left:auto;color:#14f0a0;font:800 12px var(--fb)}
+.trk .mc{font:700 10.5px var(--fb);color:var(--dim);letter-spacing:.04em}.trk .mc.all{color:#14f0a0}
 .goals svg{width:12px;height:12px;fill:var(--gold)}
 .time .target{font:800 11px var(--fb);color:var(--gold);letter-spacing:.06em;min-height:14px;display:flex;align-items:center;gap:3px}
 .time .target svg{width:11px;height:11px;fill:var(--gold)}
@@ -297,6 +304,7 @@ h3.lab{margin:4px 0 0}
   .trk .n{grid-row:1 / 3;font-size:16px}
   .trk b{grid-column:2;font-size:16px;hyphens:none;overflow-wrap:normal}
   .trk .sm{grid-column:2}
+  .trk .mc{grid-column:2}
   .trk .st{grid-column:3;grid-row:1 / 3}
   .trk .lk{position:static;grid-column:3;grid-row:1 / 3;width:18px;height:18px}
   .trk:disabled .st{display:none}
@@ -938,6 +946,30 @@ const saveProg = () => store.set('bullrun_prog', JSON.stringify(PROG));
 if (!store.get('bullrun_v2')) { for (const k in PROG) if (PROG[k]) delete PROG[k].b; saveProg(); store.set('bullrun_v2', '1'); }
 if (!store.get('bullrun_t11v3')) { delete PROG.t11; try { localStorage.removeItem('bullrun_gh_t11'); } catch (e) {} store.set('bullrun_t11v3', '1'); saveProg(); }   // Skyway changed length (3.7, then 7.1, now 9.6 km): older bests do not compare
 const starsOf = id => (PROG[id] && PROG[id].s) || 0;
+/* missions: three goals per track, each pays MISSION_PAY tokens the first time; done in a finished race */
+const MISSION_PAY = 30;
+function missionsOf(tr){
+  const i = TRACKS.indexOf(tr); if (i < 0) return [];
+  const coins = Math.max(8, Math.round(tr.len / 1000 * (tr.sparse ? 4 : 9)));
+  const third = tr.bridge ? { k: 'drift', n: 3 } : tr.special ? { k: 'speed', n: 280 } : [{ k: 'speed', n: 280 }, { k: 'nitro', n: 2 }, { k: 'nobrake' }][i % 3];
+  return [{ k: 'clean' }, { k: 'coins', n: coins }, third];
+}
+const missionDone = (tr, j) => !!((PROG[tr.id] && PROG[tr.id].m || 0) & (1 << j));
+const missionCount = tr => [0, 1, 2].filter(j => missionDone(tr, j)).length;
+const MTXT = {
+  el: { title: 'Αποστολές', clean: 'Τερμάτισε χωρίς τράκα', coins: 'Μάζεψε {n} tokens', speed: 'Φτάσε τα {n} km/h', nitro: 'Πάτα nitro {n} φορές', nobrake: 'Τερμάτισε χωρίς φρένο', drift: 'Κάνε {n} drift', done: 'Αποστολή!' },
+  en: { title: 'Missions', clean: 'Finish without a crash', coins: 'Collect {n} tokens', speed: 'Hit {n} km/h', nitro: 'Use nitro {n} times', nobrake: 'Finish without braking', drift: 'Do {n} drifts', done: 'Mission done!' },
+  es: { title: 'Misiones', clean: 'Termina sin chocar', coins: 'Recoge {n} tokens', speed: 'Alcanza {n} km/h', nitro: 'Usa nitro {n} veces', nobrake: 'Termina sin frenar', drift: 'Haz {n} derrapes', done: '¡Misión cumplida!' },
+  pt: { title: 'Missões', clean: 'Termine sem bater', coins: 'Colete {n} tokens', speed: 'Chegue a {n} km/h', nitro: 'Use nitro {n} vezes', nobrake: 'Termine sem frear', drift: 'Faça {n} drifts', done: 'Missão cumprida!' },
+  de: { title: 'Missionen', clean: 'Ohne Unfall ins Ziel', coins: 'Sammle {n} Tokens', speed: 'Erreiche {n} km/h', nitro: 'Nutze {n}-mal Nitro', nobrake: 'Ohne Bremsen ins Ziel', drift: 'Mach {n} Drifts', done: 'Mission erfüllt!' },
+  fr: { title: 'Missions', clean: 'Finis sans accident', coins: 'Ramasse {n} tokens', speed: 'Atteins {n} km/h', nitro: 'Utilise le nitro {n} fois', nobrake: 'Finis sans freiner', drift: 'Fais {n} drifts', done: 'Mission réussie !' },
+  tr: { title: 'Görevler', clean: 'Kaza yapmadan bitir', coins: '{n} token topla', speed: '{n} km/h hıza ulaş', nitro: '{n} kez nitro kullan', nobrake: 'Fren yapmadan bitir', drift: '{n} drift yap', done: 'Görev tamam!' } };
+const mtxt = () => MTXT[lang] || MTXT.en;
+const missionLabel = m => mtxt()[m.k].replace('{n}', m.n);
+function missionMet(m, won, top){
+  if (!won) return false;
+  return m.k === 'clean' ? MS.hits === 0 : m.k === 'coins' ? MS.coins >= m.n : m.k === 'speed' ? top >= m.n : m.k === 'nitro' ? MS.nitro >= m.n : m.k === 'nobrake' ? !MS.braked : m.k === 'drift' ? MS.drifts >= m.n : false;
+}
 const starTotal = () => TRACKS.reduce((n, t) => n + starsOf(t.id), 0);
 const unlocked = i => true;   // every track is open from the start
 let bank = store.get('bullrun_bank') == null ? totalTok : (+store.get('bullrun_bank') || 0);
@@ -1909,6 +1941,7 @@ const parts = [], streaks = []; for (let i = 0; i < 26; i++) streaks.push({ a: 0
 const kmh = () => Math.round(v * 3.6);
 
 function reset(seed){
+  Object.assign(MS, { coins: 0, nitro: 0, drifts: 0, hits: 0, braked: false });
   SKID.im.count = 0; SKID.i = 0; SKID.on = false;
   for (const [, ch] of chunks) freeChunk(ch); chunks.clear();
   TS.base = 0; for (const k of ['x','y','z','h','k']) TS[k].length = 0; gen.h = gen.x = gen.y = gen.z = 0; gen.n = 0; gen.li = 0; BRC = []; BRT = [];
@@ -2292,7 +2325,7 @@ function updateFly(dt){
 const flying = () => flyH > 1.2;
 function fireNitro(){
   if (state !== 'race' || nitroCharges <= 0 || nitroTime > 0) return;
-  nitroCharges--; nitroTime = 4.5; shake = Math.max(shake, .15);
+  nitroCharges--; MS.nitro++; nitroTime = 4.5; shake = Math.max(shake, .15);
   noise(.9, 1600, .22); tone(180, .7, 'sawtooth', .05, 520);
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
 }
@@ -2355,9 +2388,11 @@ function aiSteer(){
   return Math.abs(tx - d) < .3 ? 0 : Math.sign(tx - d);
 }
 let hitsN = 0;
+/* missions: what happened in this race (reset at every start) */
+const MS = { coins: 0, nitro: 0, drifts: 0, hits: 0, braked: false };
 function crash(c){
   if (hitT > 0) return;
-  hitsN++;
+  hitsN++; MS.hits++;
   hitT = .8; shake = .45;
   const overlap = sP + PLEN - c.s;
   if (sP < c.s && overlap < 2.2) { v = Math.min(v, c.v * .85); sP = c.s - PLEN - .1; }
@@ -2371,7 +2406,7 @@ function take(it){
   it.taken = true;
   const [x, y] = playerScreen(1.6), k = fx.width / 400;
   if (it.kind === 'tok') {
-    tokens++;
+    tokens++; MS.coins++;
     for (let i = 0; i < 9; i++) emit(x + (Math.random() - .5) * 30 * k, y, (Math.random() - .5) * 500 * k, -(250 + Math.random() * 450) * k, .55, Math.random() < .5 ? '#a35cff' : '#14f0a0', 3.4 * k, 'tok');
     emit(x, y - 20 * k, 0, -260 * k, .7, '#fff', 0, 'txt');
     tone(1320, .08, 'triangle', .09); tone(1980, .12, 'triangle', .07, 0, .055);
@@ -2466,7 +2501,7 @@ function updateChase(dt){
     if (gap > 170 || (c.phase === 'leave' && gap > 120)) { chaserGone(c, c.phase === 'leave' ? 'gone' : 'escaped'); continue; }
     // hits on the player
     if (state === 'race' && !flying() && c.hitCd <= 0 && ramT <= 0 && c.s < sP + PLEN && c.s + LIQ_LEN > sP && Math.abs(d - c.d) < (PW + LIQ_W) / 2 * .86) {
-      c.hitCd = 2; ramT = 1.4; hitsN++; collateral--;
+      c.hitCd = 2; ramT = 1.4; hitsN++; MS.hits++; collateral--;
       shake = .6; hitT = .8;
       if (c.s > sP + 1) { v = Math.min(v, c.v * .8); sP = c.s - PLEN - .1; }   // you ran into its back
       else { d += (d >= c.d ? 1 : -1) * 1.1; v *= .85; c.v *= .9; }           // it swiped you from the side
@@ -2510,7 +2545,7 @@ function driftTick(dt, k, air, brk){
   else if (drift < .15) {
     if (driftT > 1 && state === 'race') {
       const gift = Math.min(15, Math.round(driftT * 3));   // tokens for a held drift: 1 s = 3, up to 15
-      tokens += gift; driftBoostT = 1.1;
+      tokens += gift; driftBoostT = 1.1; MS.drifts++;
       flash('DRIFT', '+' + gift + ' ' + T[lang].tokUnit, 'cool');
       const [x, y] = playerScreen(1.6), kk = fx.width / 400;
       for (let i = 0; i < 14; i++) emit(x + (Math.random() - .5) * 40 * kk, y, (Math.random() - .5) * 520 * kk, -(250 + Math.random() * 450) * kk, .6, Math.random() < .5 ? '#a35cff' : '#14f0a0', 3.4 * kk, 'dot');
@@ -2565,7 +2600,7 @@ function update(dt){
   if (state === 'menu') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = v < MAXV * .78; inBrake = false; }
   if (bot && state === 'race') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = true; inBrake = BRIDGE() && !brTestNoBrake && brBotBrake(); if (mode === 'chase' && chasers.some(c => Math.abs(sP - c.s) < 30)) fireNitro(); if (mode === 'chase' && chasers.some(c => c.phase === 'block' && c.s - sP > 4 && c.s - sP < 22 && Math.abs(c.d - d) < 1.8)) fireFly(); }
   if (state === 'ending') { const a = aiSteer(); inL = a < 0; inR = a > 0; inGas = inBrake = false; }
-  braking = inBrake && state === 'race';
+  braking = inBrake && state === 'race'; if (braking && v > 3) MS.braked = true;
   if (state === 'count') {
     countT -= dt;
     if (tiltMode && TILT.zeroN === -1 && countT < 1.3) TILT.zeroN = 0;
@@ -3045,19 +3080,25 @@ function finish(){
       stars = result.t <= st[2] ? 3 : result.t <= st[1] ? 2 : result.t <= st[0] ? 1 : 0;
       isBest = prev.b == null || result.t < prev.b;
       lastStars = stars; if (stars >= 2) store.set('bullrun_good', '1');
-      PROG[TR.id] = { s: Math.max(prev.s, stars), b: isBest ? result.t : prev.b }; saveProg();
+      PROG[TR.id] = { s: Math.max(prev.s, stars), b: isBest ? result.t : prev.b, m: prev.m || 0 }; saveProg();
       lbSubmit('t2:' + TR.id, Math.round(result.t * 1000));
     }
     const best = PROG[TR.id] && PROG[TR.id].b, nextOk = idx < TRACKS.length - 1 && unlocked(idx + 1);
+    // missions: pay the ones done for the first time
+    const MSL = TR.net ? [] : missionsOf(TR), fresh = [];
+    MSL.forEach((m, j) => { if (!missionDone(TR, j) && missionMet(m, result.won, topKmh)) { fresh.push(j); PROG[TR.id] = PROG[TR.id] || { s: 0, b: null }; PROG[TR.id].m = (PROG[TR.id].m || 0) | (1 << j); } });
+    if (fresh.length) { saveProg(); bank += fresh.length * MISSION_PAY; saveBank(); }
+    const misHtml = MSL.length ? '<div class="miss"><span class="lab">' + esc(mtxt().title) + '</span>' + MSL.map((m, j) => '<span class="' + (missionDone(TR, j) ? 'ok' : '') + (fresh.includes(j) ? ' new' : '') + '"><i>' + (missionDone(TR, j) ? '✓' : '') + '</i>' + esc(missionLabel(m)) + (fresh.includes(j) ? '<b>+' + MISSION_PAY + '</b>' : '') + '</span>').join('') + '</div>' : '';
     oc.innerHTML = '<div class="ol"><div class="eyebrow">' + (result.won ? L.finish : L.timeUp).toUpperCase() + ' · ' + esc(trName(TR)) + '</div>' +
       (result.won ? '<div class="res">' + fmtTime(result.t) + '</div>' : '<div class="res">' + dist.toFixed(2) + '<small>/ ' + (TR.len / 1000).toFixed(1) + ' km</small></div>') +
       '<div class="stars">' + [0, 1, 2].map(i => starSvg(i < stars)).join('') + '</div>' +
       '<div class="goals">' + [0, 1, 2].map(i => '<span>' + '<svg aria-hidden="true"><use href="#i-star"/></svg>'.repeat(i + 1) + ' ' + fmtShort(st[i]) + '</span>').join('') + '</div>' +
-      (isBest && prev.b != null ? '<span class="chip">' + L.newBest + '</span>' : '') + '</div>' +
-      '<div class="or"><div class="stats"><div><span class="lab">' + L.earned + '</span><b>' + tokens + '</b></div><div><span class="lab">' + L.top + '</span><b>' + topKmh + '</b></div>' +
+      (isBest && prev.b != null ? '<span class="chip">' + L.newBest + '</span>' : '') + misHtml + '</div>' +
+      '<div class="or"><div class="stats"><div><span class="lab">' + L.earned + '</span><b>' + (tokens + fresh.length * MISSION_PAY) + '</b></div><div><span class="lab">' + L.top + '</span><b>' + topKmh + '</b></div>' +
       '<div><span class="lab">' + L.bestTime + '</span><b>' + (best ? fmtTime(best) : '--') + '</b></div>' + (ONLINE && lbSignedIn() ? '<div><span class="lab">' + L.rank + '</span><b id="oRank">…</b></div>' : '<div><span class="lab">' + L.bankShort + '</span><b>' + bank + '</b></div>') + '</div>' +
       '<div class="row">' + (result.won && nextOk ? '<button class="go" id="oNext" type="button">' + L.next + '</button>' : '<button class="go" id="oRetry" type="button">' + L.retry + '</button>') + '</div>' +
       '<div class="row">' + (result.won && nextOk ? '<button class="go alt" id="oRetry" type="button">' + L.retry + '</button>' : '') + '<button class="go alt" id="oTracks" type="button">' + L.tracksBtn + '</button></div></div>';
+    if (fresh.length) { tone(988, .12, 'triangle', .08); tone(1319, .25, 'triangle', .08, 0, .1); }
     if ($('oNext')) $('oNext').onclick = () => startRace({ track: idx + 1 });
     $('oRetry').onclick = () => startRace({ track: idx });
     $('oTracks').onclick = () => toMenu('tracks');
@@ -3119,7 +3160,7 @@ function renderTracks(){
   const L = T[lang], box = $('trackList'); box.innerHTML = '';
   { const DN = { el: ['Μέρα', 'Νύχτα', 'Ώρα'], en: ['Day', 'Night', 'Time'], es: ['Día', 'Noche', 'Hora'], pt: ['Dia', 'Noite', 'Hora'], de: ['Tag', 'Nacht', 'Zeit'], fr: ['Jour', 'Nuit', 'Heure'], tr: ['Gündüz', 'Gece', 'Saat'] }[lang] || ['Day', 'Night', 'Time'];
     const o = document.createElement('div'); o.className = 'opt dn';
-    o.innerHTML = '<span class="lab">' + DN[2] + '</span><div class="seg" id="segNight"><button type="button" data-v="day">☀ ' + DN[0] + '</button><button type="button" data-v="night">☾ ' + DN[1] + '</button></div>';
+    o.innerHTML = '<span class="lab">' + DN[2] + '</span><div class="seg" id="segNight"><button type="button" data-v="day">' + DN[0] + '</button><button type="button" data-v="night">' + DN[1] + '</button></div>';
     box.appendChild(o); segSet('segNight', NIGHT ? 'night' : 'day');
     o.querySelectorAll('button').forEach(b => b.onclick = () => { NIGHT = b.dataset.v === 'night'; store.set('bullrun_night', NIGHT ? '1' : '0'); segSet('segNight', NIGHT ? 'night' : 'day'); }); }
   $('starSum2').textContent = starTotal() + ' / ' + TRACKS.length * 3;
@@ -3132,7 +3173,7 @@ function renderTracks(){
       const ok = unlocked(i), pr = PROG[tr.id], b = document.createElement('button');
       b.type = 'button'; b.className = 'trk'; b.disabled = !ok;
       b.innerHTML = '<span class="n">' + (i + 1) + '</span><b>' + esc(trName(tr)) + '</b><span class="sm">' + (tr.len / 1000).toFixed(1) + ' km · ' + (pr && pr.b ? fmtTime(pr.b) : ok ? L.noRun : L.locked) + '</span>' +
-        '<span class="st">' + [0, 1, 2].map(k => starSvg(k < starsOf(tr.id))).join('') + '</span>' + (ok ? '' : '<svg class="lk" aria-hidden="true"><use href="#i-lock"/></svg>');
+        '<span class="st">' + [0, 1, 2].map(k => starSvg(k < starsOf(tr.id))).join('') + '</span><span class="mc' + (missionCount(tr) === 3 ? ' all' : '') + '">◆ ' + missionCount(tr) + '/3</span>' + (ok ? '' : '<svg class="lk" aria-hidden="true"><use href="#i-lock"/></svg>');
       if (ok) b.onclick = () => startRace({ track: i });
       row.appendChild(b);
     });
@@ -3620,7 +3661,7 @@ if (WAL.addr && ONLINE) checkHolder(false);
 if (tiltMode) tiltStart(false);
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('italic 900 40px Saira'), document.fonts.load('italic 800 20px Saira')]).then(redrawTextTextures).catch(() => {});
 window.__bullrun = { end(won, t){ endRace(won, t); }, set bot(x){ bot = !!x; }, get rv(){ return { rivals: rivals.map(r => ({ kind: r.kind, name: r.name, s: +r.s.toFixed(1), d: +r.d.toFixed(2), fin: r.fin, vis: r.mesh.visible })), sP, raceT, state, rec: ghRec && ghRec.S.length, mirror: !!mirror && !mirror.fr.hidden }; }, ghEncode, ghDecode, startRace, netMsg, get NET(){ return NET; }, card: (a, b, c) => shareCard(a, b, c), get streak(){ return streakNow(); }, get drag(){ return { on: dragMode, id: DRAG.id, d, steer }; }, get gfx(){ return { mode: gfxMode, level: gfxLevel, ceil: gfxCeil, dpr: DPR }; }, set gfx(l){ gfxMode = 'test'; setGfx(l); }, get mus(){ return { step: MUS.step, song: MUS.song, level: MUS.level, ctx: AC && AC.state, track: !!MUS.chaseSrc, buf: !!MUS.chaseBuf }; }, get info(){ return renderer.info.render.calls + ' calls ' + renderer.info.render.triangles + ' tris'; }, get state(){ return state; }, get raceT(){ return raceT; }, get result(){ return result; },
-  get cars(){ return cars.map(c => ({ s: c.s, lane: c.lane })); }, set shotCam(f){ SHOTCAM = f; }, get fly(){ return { charges: flyCharges, t: flyT, h: flyH, kmh: Math.round(v * 3.6), s: sP }; }, get chase(){ return { n: chasers.length, coll: collateral, knocks, escapes, list: chasers.map(c => ({ gap: +(sP - c.s).toFixed(1), lane: c.lane, phase: c.phase })) }; }, get hits(){ return hitsN; }, setPar(a){ TRACKS.forEach((t, i) => { if (a[i] != null) t.par = a[i]; }); }, get d(){ return d; }, get steerV(){ return steer; }, get tilt(){ return TILT; }, jump(x){ sP = x; }, start: startRace, garage: openGarage, go, set bot(x){ bot = x; }, set autoGas(x){ autoGas = x; }, setPar(arr){ arr.forEach((p, i) => TRACKS[i].par = p); },
+  get cars(){ return cars.map(c => ({ s: c.s, lane: c.lane })); }, set shotCam(f){ SHOTCAM = f; }, get fly(){ return { charges: flyCharges, t: flyT, h: flyH, kmh: Math.round(v * 3.6), s: sP }; }, get chase(){ return { n: chasers.length, coll: collateral, knocks, escapes, list: chasers.map(c => ({ gap: +(sP - c.s).toFixed(1), lane: c.lane, phase: c.phase })) }; }, get hits(){ return hitsN; }, get ms(){ return Object.assign({}, MS); }, setPar(a){ TRACKS.forEach((t, i) => { if (a[i] != null) t.par = a[i]; }); }, get d(){ return d; }, get steerV(){ return steer; }, get tilt(){ return TILT; }, jump(x){ sP = x; }, start: startRace, garage: openGarage, go, set bot(x){ bot = x; }, set autoGas(x){ autoGas = x; }, setPar(arr){ arr.forEach((p, i) => TRACKS[i].par = p); },
   sim(sec){ for (let i = 0; i < sec * 60; i++) { if (state !== 'paused' && state !== 'over') update(1 / 60); } },
   simUntilOver(maxSec){ let i = 0; while (state !== 'over' && i < maxSec * 60) { update(1 / 60); if (state === 'ending') { endT = 0; update(1 / 60); } i++; } return result; },
   gcam(x){ GCAM = x; }, paint(id){ showPaint(id); }, cam(b, h, la, ly){ CAMP = [b, h, la, ly]; }, camL(b, h, la, ly){ CAMP_L = [b, h, la, ly]; } };

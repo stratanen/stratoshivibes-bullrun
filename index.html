@@ -2133,16 +2133,17 @@ function audioStart(){
       // a sine an octave down gives weight, soft saturation adds the harmonics a phone speaker can play, and the level pulses
       // with the firing rate so it throbs instead of buzzing. A gentle low-pass (no resonance) keeps it round.
       eO1 = AC.createOscillator(); eO1.type = 'sawtooth'; eO2 = AC.createOscillator(); eO2.type = 'sawtooth'; eO3 = AC.createOscillator(); eO3.type = 'sine';
-      const g1 = AC.createGain(); g1.gain.value = .5; const g2 = AC.createGain(); g2.gain.value = .4; const g3 = AC.createGain(); g3.gain.value = .9;
+      const g1 = AC.createGain(); g1.gain.value = .5; const g2 = AC.createGain(); g2.gain.value = .4; const g3 = AC.createGain(); g3.gain.value = .3;
       const sat = AC.createWaveShaper(), cn = 1024, cv = new Float32Array(cn); for (let i = 0; i < cn; i++) { const x = i * 2 / cn - 1; cv[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
       sat.curve = cv; sat.oversample = '2x';
-      const body = AC.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 180; body.Q.value = .8; body.gain.value = 5;
+      const body = AC.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 260; body.Q.value = .8; body.gain.value = 2;
       eF = AC.createBiquadFilter(); eF.type = 'lowpass'; eF.frequency.value = 500; eF.Q.value = .6;
       const pulse = AC.createGain(); pulse.gain.value = .75; eLfo = AC.createOscillator(); eLfo.type = 'sine'; const lfoD = AC.createGain(); lfoD.gain.value = .25;
       eLfo.connect(lfoD); lfoD.connect(pulse.gain);
       eG = AC.createGain(); eG.gain.value = 0;
       eO1.connect(g1); eO2.connect(g2); eO3.connect(g3); g1.connect(sat); g2.connect(sat); g3.connect(sat);
-      sat.connect(body); body.connect(eF); eF.connect(pulse); pulse.connect(eG); eG.connect(master);
+      const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 110; hp.Q.value = .5;   // less boom
+      sat.connect(hp); hp.connect(body); body.connect(eF); eF.connect(pulse); pulse.connect(eG); eG.connect(master);
       eO1.start(); eO2.start(); eO3.start(); eLfo.start();
       noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = noiseBuf.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
     }
@@ -2173,7 +2174,7 @@ function engineTick(throttle){
   eO1.frequency.setTargetAtTime(f, t, .06); eO2.frequency.setTargetAtTime(f * 1.006 + .7, t, .06); eO3.frequency.setTargetAtTime(f * .5, t, .06);
   eLfo.frequency.setTargetAtTime(f * .25, t, .06);   // the firing throb
   eF.frequency.setTargetAtTime(320 + rpm * 900 + (throttle ? 180 : 0) + (nitroTime > 0 ? 350 : 0), t, .08);
-  eG.gain.setTargetAtTime(.034 + (throttle ? .04 : .016), t, .08);
+  eG.gain.setTargetAtTime(.02 + (throttle ? .024 : .01), t, .08);   // quieter: sits under the music
 }
 
 /* ================= music: synthwave played live by the game (no audio files) ================= */

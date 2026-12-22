@@ -2138,7 +2138,7 @@ function audioStart(){
       eG = AC.createGain(); eG.gain.value = 0;
       eO1.connect(g1); eO2.connect(g2); eO3.connect(g3); g1.connect(hp); g2.connect(hp); g3.connect(hp);
       hp.connect(eF); eF.connect(eG); eG.connect(master);
-      eO1.start(); eO2.start(); eO3.start();
+      eO1.start(); eO2.start(); eO3.start(); engineLoad();
       noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = noiseBuf.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
     }
     if (AC.state === 'suspended') AC.resume();
@@ -2158,12 +2158,40 @@ function noise(du, freq, vol, type){
   s.buffer = noiseBuf; f.type = type || 'bandpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + du);
   s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + du + .05);
 }
+/* recorded engine: "Car Throttle Static" by tanweraman (steady revs, looped, pitch follows the gears) and "Car Engine" by
+   Dragon Studio (one rev at the start and on nitro), both Pixabay Content License. The synth hum above only plays until they load. */
+const ENG = { load: false, loop: null, rev: null, src: null, f: null, g: null };
+function engineLoad(){
+  if (ENG.load || !AC) return; ENG.load = true;
+  const get = n => fetch('./sound/engine-' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b));
+  get('loop').then(b => { ENG.loop = b; engineLoopStart(); }).catch(() => { ENG.load = false; });
+  get('rev').then(b => { ENG.rev = b; }).catch(() => {});
+}
+function engineLoopStart(){
+  const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = .5;   // no deep growl
+  ENG.f = AC.createBiquadFilter(); ENG.f.type = 'lowpass'; ENG.f.frequency.value = 1200; ENG.f.Q.value = .5;
+  ENG.g = AC.createGain(); ENG.g.gain.value = 0;
+  ENG.src = AC.createBufferSource(); ENG.src.buffer = ENG.loop; ENG.src.loop = true; ENG.src.loopStart = .2; ENG.src.loopEnd = .2 + 5.42551;
+  ENG.src.connect(hp); hp.connect(ENG.f); ENG.f.connect(ENG.g); ENG.g.connect(master); ENG.src.start(0, .2);
+}
+function engineRev(vol){
+  if (!AC || muted || !ENG.rev) return;
+  const s = AC.createBufferSource(), hp = AC.createBiquadFilter(), g = AC.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 130; s.buffer = ENG.rev; g.gain.value = vol; s.connect(hp); hp.connect(g); g.connect(master); s.start();
+}
 function engineTick(throttle){
   if (!AC || !eG) return;
   const t = AC.currentTime;
-  if (muted || !(state === 'race' || state === 'count' || state === 'ending')) { eG.gain.setTargetAtTime(0, t, .08); return; }
+  if (muted || !(state === 'race' || state === 'count' || state === 'ending')) { eG.gain.setTargetAtTime(0, t, .08); if (ENG.src) ENG.g.gain.setTargetAtTime(0, t, .08); return; }
   const sp = v / MAXV, gears = 5, gs = Math.min(gears - 1, Math.floor(sp * gears * .999)), within = sp * gears - gs;
   const rpm = state === 'count' ? (throttle ? .9 : .18) : clamp(.22 + within * .78, 0, 1.1);
+  if (ENG.src) {
+    eG.gain.setTargetAtTime(0, t, .08);
+    ENG.src.playbackRate.setTargetAtTime(.62 + rpm * .42 + gs * .045 + (nitroTime > 0 ? .1 : 0), t, .07);
+    ENG.f.frequency.setTargetAtTime(900 + rpm * 1300 + (throttle ? 500 : 0) + (nitroTime > 0 ? 700 : 0), t, .08);
+    ENG.g.gain.setTargetAtTime(.04 + (throttle ? .042 : 0), t, .1);
+    return;
+  }
   const f = 92 + rpm * 78 + gs * 7 + (nitroTime > 0 ? 18 : 0);
   eO1.frequency.setTargetAtTime(f, t, .07); eO2.frequency.setTargetAtTime(f * 2, t, .07); eO3.frequency.setTargetAtTime(f * 3, t, .07);
   eF.frequency.setTargetAtTime(320 + rpm * 900 + (throttle ? 180 : 0) + (nitroTime > 0 ? 350 : 0), t, .08);
@@ -2450,7 +2478,7 @@ function updateFly(dt){
 const flying = () => flyH > 1.2;
 function fireNitro(){
   if (state !== 'race' || nitroCharges <= 0 || nitroTime > 0) return;
-  nitroCharges--; MS.nitro++; nitroTime = 4.5; shake = Math.max(shake, .15);
+  nitroCharges--; MS.nitro++; nitroTime = 4.5; engineRev(.07); shake = Math.max(shake, .15);
   noise(.9, 1600, .22); tone(180, .7, 'sawtooth', .05, 520);
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
 }
@@ -2732,7 +2760,7 @@ function update(dt){
     const n = countT > 2 ? '3' : countT > 1 ? '2' : countT > 0 ? '1' : 'GO';
     if (n !== countShown) { countShown = n; showCount(n); if (n === 'GO') tone(990, .35, 'square', .08); else tone(660, .14, 'square', .07); }
     engineTick(inGas);
-    if (countT <= 0) { state = 'race'; setUI(); }
+    if (countT <= 0) { state = 'race'; setUI(); engineRev(.095); }
     updateFx(dt, 0); updateChunks(sP); return;
   }
   const BR = BRIDGE();

@@ -2120,7 +2120,7 @@ const _pv = new THREE.Vector3();
 function playerScreen(yUp){ _pv.copy(player.position); _pv.y += yUp || 0; _pv.project(camera); return [(_pv.x * .5 + .5) * fx.width, (-_pv.y * .5 + .5) * fx.height]; }
 
 /* ================= audio ================= */
-let AC = null, master = null, eO1, eO2, eF, eG, noiseBuf = null;
+let AC = null, master = null, eO1, eO2, eO3, eLfo, eF, eG, noiseBuf = null;
 function audioStart(){
   if (muted) return;
   try {
@@ -2129,11 +2129,21 @@ function audioStart(){
       const lim = AC.createDynamicsCompressor();   // limiter: engine + music + effects together never clip
       lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .2; lim.connect(AC.destination);
       master = AC.createGain(); master.gain.value = .55; master.connect(lim);
-      eO1 = AC.createOscillator(); eO1.type = 'sawtooth'; eO2 = AC.createOscillator(); eO2.type = 'square';
-      const g2 = AC.createGain(); g2.gain.value = .35;
-      eF = AC.createBiquadFilter(); eF.type = 'lowpass'; eF.frequency.value = 700; eF.Q.value = 3;
+      // engine: a warm, low V8-style rumble rather than a buzzy 8-bit one. Two slightly detuned saws give body and a slow beat,
+      // a sine an octave down gives weight, soft saturation adds the harmonics a phone speaker can play, and the level pulses
+      // with the firing rate so it throbs instead of buzzing. A gentle low-pass (no resonance) keeps it round.
+      eO1 = AC.createOscillator(); eO1.type = 'sawtooth'; eO2 = AC.createOscillator(); eO2.type = 'sawtooth'; eO3 = AC.createOscillator(); eO3.type = 'sine';
+      const g1 = AC.createGain(); g1.gain.value = .5; const g2 = AC.createGain(); g2.gain.value = .4; const g3 = AC.createGain(); g3.gain.value = .9;
+      const sat = AC.createWaveShaper(), cn = 1024, cv = new Float32Array(cn); for (let i = 0; i < cn; i++) { const x = i * 2 / cn - 1; cv[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
+      sat.curve = cv; sat.oversample = '2x';
+      const body = AC.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 180; body.Q.value = .8; body.gain.value = 5;
+      eF = AC.createBiquadFilter(); eF.type = 'lowpass'; eF.frequency.value = 500; eF.Q.value = .6;
+      const pulse = AC.createGain(); pulse.gain.value = .75; eLfo = AC.createOscillator(); eLfo.type = 'sine'; const lfoD = AC.createGain(); lfoD.gain.value = .25;
+      eLfo.connect(lfoD); lfoD.connect(pulse.gain);
       eG = AC.createGain(); eG.gain.value = 0;
-      eO1.connect(eF); eO2.connect(g2); g2.connect(eF); eF.connect(eG); eG.connect(master); eO1.start(); eO2.start();
+      eO1.connect(g1); eO2.connect(g2); eO3.connect(g3); g1.connect(sat); g2.connect(sat); g3.connect(sat);
+      sat.connect(body); body.connect(eF); eF.connect(pulse); pulse.connect(eG); eG.connect(master);
+      eO1.start(); eO2.start(); eO3.start(); eLfo.start();
       noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = noiseBuf.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1;
     }
     if (AC.state === 'suspended') AC.resume();
@@ -2159,10 +2169,11 @@ function engineTick(throttle){
   if (muted || !(state === 'race' || state === 'count' || state === 'ending')) { eG.gain.setTargetAtTime(0, t, .08); return; }
   const sp = v / MAXV, gears = 5, gs = Math.min(gears - 1, Math.floor(sp * gears * .999)), within = sp * gears - gs;
   const rpm = state === 'count' ? (throttle ? .9 : .18) : clamp(.22 + within * .78, 0, 1.1);
-  const f = 46 + rpm * 96 + gs * 7 + (nitroTime > 0 ? 22 : 0);
-  eO1.frequency.setTargetAtTime(f, t, .04); eO2.frequency.setTargetAtTime(f * .5 + 1.5, t, .04);
-  eF.frequency.setTargetAtTime(480 + rpm * 1500 + (nitroTime > 0 ? 600 : 0), t, .05);
-  eG.gain.setTargetAtTime(.03 + (throttle ? .045 : .014), t, .06);
+  const f = 42 + rpm * 74 + gs * 5 + (nitroTime > 0 ? 14 : 0);
+  eO1.frequency.setTargetAtTime(f, t, .06); eO2.frequency.setTargetAtTime(f * 1.006 + .7, t, .06); eO3.frequency.setTargetAtTime(f * .5, t, .06);
+  eLfo.frequency.setTargetAtTime(f * .25, t, .06);   // the firing throb
+  eF.frequency.setTargetAtTime(320 + rpm * 900 + (throttle ? 180 : 0) + (nitroTime > 0 ? 350 : 0), t, .08);
+  eG.gain.setTargetAtTime(.034 + (throttle ? .04 : .016), t, .08);
 }
 
 /* ================= music: synthwave played live by the game (no audio files) ================= */

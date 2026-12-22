@@ -3515,13 +3515,15 @@ function openAccount(){
   D().dataset.k = 'acct';
   D().querySelector('[data-x]').onclick = closeDlg;
   D().querySelector('[data-r]').onclick = () => { checkHolder(true); openAccount(); };
-  D().querySelector('[data-d]').onclick = async () => { try { window.SVWallet && await SVWallet.disconnect(); } catch (e) {} WAL = {}; try { localStorage.removeItem('bullrun_wallet'); } catch (e) {} LBS = {}; store.set('bullrun_lb', '{}'); closeDlg(); paintWalletBtn(); equipValid(); toast(L.wDone); };
+  D().querySelector('[data-d]').onclick = async () => { try { window.SVWallet && await SVWallet.disconnect(); } catch (e) {} WAL = {}; try { localStorage.removeItem('bullrun_wallet'); } catch (e) {} if (!LBS.guest) { LBS = {}; store.set('bullrun_lb', '{}'); } closeDlg(); paintWalletBtn(); equipValid(); toast(L.wDone); };
 }
 
 /* ranking: boards 'endless' (metres, higher is better) and 't:t1'..'t:t9' (milliseconds, lower is better) */
 const LB_API = 'https://lb.stratoshivibes.com';
 let LBS = readJSON('bullrun_lb') || {}, lbOn = false, lbBoard = 'endless', lbScope = 'week';
-const lbSignedIn = () => !!(LBS.token && WAL.addr && LBS.addr === WAL.addr);
+// two ways in: a nickname (LBS.guest, a random id made by the server) or a wallet that signed one message
+const lbSignedIn = () => !!(LBS.token && (LBS.guest || (WAL.addr && LBS.addr === WAL.addr)));
+const lbMyAddr = () => LBS.guest ? LBS.addr : WAL.addr;
 const lbFetch = (path, opt) => { const c = new AbortController(), to = setTimeout(() => c.abort(), 8000); return fetch(LB_API + path, { ...(opt || {}), signal: c.signal }).then(r => r.json().then(b => ({ s: r.status, b }))).finally(() => clearTimeout(to)); };
 if (ONLINE) lbFetch('/health').then(r => { if (r.b && r.b.ok) lbOn = true; }).catch(() => {});
 const lbFmt = (board, val) => board === 'endless' || board === 'chase' ? (val / 1000).toFixed(2) + ' km' : fmtTime(val / 1000);
@@ -3537,6 +3539,25 @@ function lbSubmit(board, val, retry){
       if (r.b && r.b.me && state === 'over') { const e = $('oRank') || $('oRankP'); if (e) e.textContent = e.id === 'oRank' ? '#' + r.b.me.rank : T[lang].lbRank(r.b.me.rank); }
     }).catch(() => {});
 }
+let lbEdit = false;
+const lbGuestPost = body => lbFetch('/guest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: 'bullrun', ...body }) });
+const lbGuestRemove = token => lbGuestPost({ token, remove: true });
+async function lbJoinName(){
+  const L = T[lang], btn = $('lbNickOk'), err = $('lbErr'), name = ($('lbNick').value || '').replace(/\s+/g, ' ').trim(), fail = m => { btn.disabled = false; err.textContent = m; err.hidden = false; };
+  err.hidden = true; if (btn.disabled) return;
+  if (!/^[\p{L}\p{N}_\-. ]{3,14}$/u.test(name) || !/\p{L}/u.test(name)) return fail(L.lbNickBad);
+  btn.disabled = true;
+  try {
+    const was = LBS.guest, r = await lbGuestPost(was ? { name, token: LBS.token } : { name });
+    if (r.s === 409) return fail(L.lbNickTaken);
+    if (r.s === 400) return fail(L.lbNickBad);
+    if (!r.b || !r.b.token) return fail(L.lbErr);
+    LBS = { addr: r.b.addr, token: r.b.token, guest: true, name: r.b.name }; store.set('bullrun_lb', JSON.stringify(LBS)); lbEdit = false;
+    if (!myName) { myName = r.b.name; store.set('bullrun_name', myName); }
+    if (!was) { toast(L.lbJoined); lbSendBests(); }
+    if (D().dataset.k === 'lb' && !$('dlg').hidden) openLb();
+  } catch (e) { fail(L.lbErr); }
+}
 async function openLb(){
   if (!ONLINE) return appOnly();
   const L = T[lang], dk = 'd:' + dailyTrack().key, boards = [[dk, L.dailyShort], ['endless', L.endless], ['chase', 'Chase'], ...TRACKS.map((t, i) => ['t2:' + t.id, String(i + 1)])];
@@ -3545,21 +3566,31 @@ async function openLb(){
     (lbBoard.startsWith('t2:') ? '<p><b>' + esc(trName(TRACKS.find(t => 't2:' + t.id === lbBoard))) + '</b></p>' : lbBoard.startsWith('d:') ? '<p><b>' + esc(trName(dailyTrack())) + '</b> · ' + L.dailyLbNote + '</p>' : '') +
     '<div class="tabs" id="lbS"' + (lbBoard.startsWith('d:') ? ' hidden' : '') + '><button type="button" data-s="week" class="' + (lbScope === 'week' ? 'on' : '') + '">' + L.lbWeek + '</button><button type="button" data-s="all" class="' + (lbScope === 'all' ? 'on' : '') + '">' + L.lbAll + '</button></div>' +
     '<ol class="lblist" id="lbList"><li><span></span><span>' + L.lbLoading + '</span><span></span></li></ol><p id="lbMe"></p>' +
-    (lbSignedIn() || PLAY ? '' : '<p>' + L.lbJoinTxt + '</p><button class="go" type="button" id="lbJoin">' + L.lbJoin + '</button><p class="serr" id="lbErr" hidden></p>') +
-    '<p class="fine">' + L.lbFine + '</p><div class="wbtns">' + (lbSignedIn() ? '<button class="btn2" type="button" id="lbLeave">' + L.lbLeave + '</button>' : '') + '<button class="btn2" type="button" id="lbClose">' + L.close + '</button></div>');
+    (lbSignedIn() && !lbEdit ? '' : '<p>' + (lbEdit ? '' : L.lbNickTxt) + '</p><input id="lbNick" class="rvin" type="text" maxlength="14" autocomplete="nickname" autocapitalize="off" spellcheck="false" aria-label="' + L.lbNickPh + '" placeholder="' + L.lbNickPh + '" value="' + esc(lbEdit ? LBS.name || '' : myName) + '"><button class="go" type="button" id="lbNickOk">' + (lbEdit ? L.lbNickSave : L.lbJoin) + '</button><p class="serr" id="lbErr" hidden></p>') +
+    (PLAY || lbEdit || (lbSignedIn() && !LBS.guest) ? '' : '<p class="fine">' + L.lbOrWallet + '</p><button class="btn2" type="button" id="lbJoin">' + L.lbWithWallet + '</button>' + (LBS.guest ? '<p class="serr" id="lbErr" hidden></p>' : '')) +
+    '<p class="fine">' + L.lbFine + '</p><div class="wbtns">' + (LBS.guest && !lbEdit ? '<button class="btn2" type="button" id="lbRen">' + L.lbNickChange + '</button>' : '') + (lbSignedIn() ? '<button class="btn2" type="button" id="lbLeave">' + L.lbLeave + '</button>' : '') + '<button class="btn2" type="button" id="lbClose">' + L.close + '</button></div>');
   D().dataset.k = 'lb';
   D().querySelectorAll('#lbB button').forEach(b => b.onclick = () => { lbBoard = b.dataset.b; openLb(); });
   D().querySelectorAll('#lbS button').forEach(b => b.onclick = () => { lbScope = b.dataset.s; openLb(); });
   $('lbClose').onclick = closeDlg;
   if ($('lbJoin')) $('lbJoin').onclick = lbJoin;
-  if ($('lbLeave')) $('lbLeave').onclick = () => { LBS = {}; store.set('bullrun_lb', '{}'); openLb(); };
+  if ($('lbNickOk')) { $('lbNickOk').onclick = lbJoinName; $('lbNick').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') lbJoinName(); }; }
+  if ($('lbRen')) $('lbRen').onclick = () => { lbEdit = true; openLb(); };
+  if ($('lbLeave')) $('lbLeave').onclick = async e => {
+    if (LBS.guest) {   // leaving with a nickname deletes the name and its results, so it asks once more
+      const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = L.lbLeaveSure; return; }
+      b.disabled = true;
+      try { const r = await lbGuestRemove(LBS.token); if (r.s !== 200 && r.s !== 401) throw 0; } catch (x) { b.disabled = false; b.dataset.sure = ''; b.textContent = L.lbLeave; toast(L.lbErr); return; }
+    }
+    LBS = {}; lbEdit = false; store.set('bullrun_lb', '{}'); openLb();
+  };
   try {
-    const r = await lbFetch('/top?game=bullrun&board=' + encodeURIComponent(lbBoard) + '&scope=' + lbScope + (WAL.addr ? '&addr=' + WAL.addr : ''));
+    const r = await lbFetch('/top?game=bullrun&board=' + encodeURIComponent(lbBoard) + '&scope=' + lbScope + (lbMyAddr() ? '&addr=' + lbMyAddr() : ''));
     const list = $('lbList'); if (!list) return;
     const top = (r.b && r.b.top) || [];
-    list.innerHTML = top.length ? top.map((x, i) => '<li class="' + (x.addr === WAL.addr ? 'me' : '') + '"><span class="r">' + (i + 1) + '</span><span>' + (x.addr === WAL.addr ? L.lbYou + ' · ' : '') + shortAddr(x.addr) + (x.seeker ? ' <i class="sbadge" title="' + L.badgeT + '">SEEKER</i>' : '') + '</span><span class="s">' + lbFmt(lbBoard, x.value) + '</span></li>').join('')
+    list.innerHTML = top.length ? top.map((x, i) => '<li class="' + (x.addr === lbMyAddr() ? 'me' : '') + '"><span class="r">' + (i + 1) + '</span><span>' + (x.addr === lbMyAddr() ? L.lbYou + ' · ' : '') + (x.name ? esc(x.name) : shortAddr(x.addr)) + (x.seeker ? ' <i class="sbadge" title="' + L.badgeT + '">SEEKER</i>' : '') + '</span><span class="s">' + lbFmt(lbBoard, x.value) + '</span></li>').join('')
       : '<li><span></span><span>' + L.lbEmpty + '</span><span></span></li>';
-    if (WAL.addr) $('lbMe').textContent = r.b && r.b.me ? L.lbMe(r.b.me.rank, lbFmt(lbBoard, r.b.me.value)) : L.lbNoScore;
+    if (lbSignedIn() || WAL.addr) $('lbMe').textContent = r.b && r.b.me ? L.lbMe(r.b.me.rank, lbFmt(lbBoard, r.b.me.value)) : L.lbNoScore;
   } catch (e) { const list = $('lbList'); if (list) list.innerHTML = '<li><span></span><span>' + L.lbErr + '</span><span></span></li>'; }
 }
 const uerr = m => Object.assign(new Error(m), { user: true });
@@ -3575,16 +3606,19 @@ async function lbJoin(){
     const b64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
     const r = await lbFetch('/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ addr: WAL.addr, nonce: n.b.nonce, signature: b64, game: 'bullrun' }) });
     if (!r.b || !r.b.token) throw uerr(L.lbSignFail);
+    if (LBS.guest) lbGuestRemove(LBS.token).catch(() => {});   // the wallet entry takes over
     LBS = { addr: WAL.addr, token: r.b.token }; store.set('bullrun_lb', JSON.stringify(LBS)); toast(L.lbJoined, r.b.seeker ? L.badgeT : '');
     if (r.b.seeker && !WAL.seeker) { WAL.seeker = true; WAL.seekerChecked = true; saveW(); renderPerkCard(); }
-    // send this phone's existing bests once
-    if (best > 0) lbQueue.push(['endless', Math.round(best * 1000)]);
-    if (chaseBest > 0) lbQueue.push(['chase', Math.round(chaseBest * 1000)]);
-    for (const t of TRACKS) if (PROG[t.id] && PROG[t.id].b) lbQueue.push(['t2:' + t.id, Math.round(PROG[t.id].b * 1000)]);
-    lbDrain(); openLb();
-  } catch (e) { console.warn(e); btn.disabled = false; btn.textContent = L.lbJoin; err.textContent = e && e.user ? e.message : L.lbSignFail; err.hidden = false; }
+    lbSendBests(); openLb();
+  } catch (e) { console.warn(e); btn.disabled = false; btn.textContent = L.lbWithWallet; err.textContent = e && e.user ? e.message : L.lbSignFail; err.hidden = false; }
 }
 const lbQueue = [];
+function lbSendBests(){   // this phone's existing bests, once
+  if (best > 0) lbQueue.push(['endless', Math.round(best * 1000)]);
+  if (chaseBest > 0) lbQueue.push(['chase', Math.round(chaseBest * 1000)]);
+  for (const t of TRACKS) if (PROG[t.id] && PROG[t.id].b) lbQueue.push(['t2:' + t.id, Math.round(PROG[t.id].b * 1000)]);
+  lbDrain();
+}
 function lbDrain(){ if (!lbQueue.length) return; const [b, v2] = lbQueue.shift(); lbSubmit(b, v2); setTimeout(lbDrain, 16000); }   // the server accepts one result every 15 s
 
 /* shop: Supporter Garage (four premium paints). One transfer with memo "svbullrun:garage". Looks only, never speed. */
@@ -3911,6 +3945,21 @@ const RV_TXT = {
     pickTrack:'Parkur', waitHost:'Yarışı ev sahibi başlatacak.', need2:'En az bir oyuncu daha gerekli.', invite:'Rollway’de benimle yarış! Kod: {c}', challengeText:'Rollway süremi geç: {tr} parkurunda {t}', leave:'Çık', again:'Odaya dön', live:'CANLI', noPause:'Canlı yarışta duraklatma yok.', livePause:'Yarış canlı ve durmuyor. Diğerleri yarışmaya devam ediyor.', keepRacing:'Devam et', quitRace:'Yarıştan çık' }
 };
 for (const l of LANGS) Object.assign(T[l], RV_TXT[l] || {});
+const LBN_TXT = {
+  el: { lbNickTxt:'Διάλεξε ένα όνομα για να μπεις στην κατάταξη. Δεν χρειάζεται πορτοφόλι ή λογαριασμός.', lbNickPh:'Όνομα (3–14 χαρακτήρες)', lbNickBad:'Το όνομα θέλει 3–14 γράμματα ή αριθμούς, χωρίς ακατάλληλες λέξεις.', lbNickTaken:'Το όνομα υπάρχει ήδη. Δοκίμασε άλλο.', lbNickSave:'Αποθήκευση', lbNickChange:'Αλλαγή ονόματος', lbLeaveSure:'Διαγραφή ονόματος και χρόνων;', lbOrWallet:'Ή μπες με πορτοφόλι: υπογράφεις ένα μήνυμα, δεν είναι συναλλαγή και δεν κοστίζει τίποτα. Οι κάτοχοι Seeker παίρνουν το σήμα SEEKER.', lbWithWallet:'Με πορτοφόλι', lbFine:'Η κατάταξη δείχνει το όνομα που διάλεξες ή συντομευμένη τη διεύθυνση του πορτοφολιού. Χωρίς λογαριασμό και χωρίς email.' },
+  en: { lbNickTxt:'Pick a name to join the ranking. No wallet or account needed.', lbNickPh:'Name (3–14 characters)', lbNickBad:'A name needs 3–14 letters or numbers, and no inappropriate words.', lbNickTaken:'Someone already has that name. Try another one.', lbNickSave:'Save', lbNickChange:'Change name', lbLeaveSure:'Delete name and times?', lbOrWallet:'Or join with a wallet: you sign one message, it is not a transaction and costs nothing. Seeker owners get the SEEKER badge.', lbWithWallet:'With a wallet', lbFine:'The ranking shows the name you picked, or a shortened wallet address. No account, no email.' },
+  es: { lbNickTxt:'Elige un nombre para entrar en el ranking. Sin wallet ni cuenta.', lbNickPh:'Nombre (3–14 caracteres)', lbNickBad:'El nombre necesita 3–14 letras o números, sin palabras inapropiadas.', lbNickTaken:'Ese nombre ya existe. Prueba con otro.', lbNickSave:'Guardar', lbNickChange:'Cambiar nombre', lbJoin:'Entrar en el ranking', lbJoined:'Ya estás en el ranking', lbLeave:'Salir del ranking', lbLeaveSure:'¿Borrar nombre y tiempos?', lbOrWallet:'O entra con una wallet: firmas un mensaje, no es una transacción y no cuesta nada. Los dueños de un Seeker reciben la insignia SEEKER.', lbWithWallet:'Con wallet', lbFine:'El ranking muestra el nombre que elegiste o la dirección de la wallet abreviada. Sin cuenta ni email.' },
+  pt: { lbNickTxt:'Escolha um nome para entrar no ranking. Sem carteira nem conta.', lbNickPh:'Nome (3–14 caracteres)', lbNickBad:'O nome precisa de 3–14 letras ou números, sem palavras impróprias.', lbNickTaken:'Esse nome já existe. Tente outro.', lbNickSave:'Salvar', lbNickChange:'Mudar nome', lbJoin:'Entrar no ranking', lbJoined:'Você está no ranking', lbLeave:'Sair do ranking', lbLeaveSure:'Apagar nome e tempos?', lbOrWallet:'Ou entre com uma carteira: você assina uma mensagem, não é uma transação e não custa nada. Donos de um Seeker recebem o selo SEEKER.', lbWithWallet:'Com carteira', lbFine:'O ranking mostra o nome que você escolheu ou o endereço da carteira abreviado. Sem conta nem email.' },
+  de: { lbNickTxt:'Wähle einen Namen für die Bestenliste. Ohne Wallet und ohne Konto.', lbNickPh:'Name (3–14 Zeichen)', lbNickBad:'Der Name braucht 3–14 Buchstaben oder Zahlen, ohne unangemessene Wörter.', lbNickTaken:'Diesen Namen gibt es schon. Nimm einen anderen.', lbNickSave:'Speichern', lbNickChange:'Name ändern', lbJoin:'In die Bestenliste', lbJoined:'Du bist in der Bestenliste', lbLeave:'Bestenliste verlassen', lbLeaveSure:'Name und Zeiten löschen?', lbOrWallet:'Oder mit Wallet: Du signierst eine Nachricht, das ist keine Transaktion und kostet nichts. Seeker-Besitzer bekommen das SEEKER-Abzeichen.', lbWithWallet:'Mit Wallet', lbFine:'Die Bestenliste zeigt deinen gewählten Namen oder eine gekürzte Wallet-Adresse. Kein Konto, keine E-Mail.' },
+  fr: { lbNickTxt:'Choisissez un nom pour entrer au classement. Sans wallet ni compte.', lbNickPh:'Nom (3–14 caractères)', lbNickBad:'Le nom doit avoir 3–14 lettres ou chiffres, sans mots inappropriés.', lbNickTaken:'Ce nom existe déjà. Essayez-en un autre.', lbNickSave:'Enregistrer', lbNickChange:'Changer de nom', lbJoin:'Entrer au classement', lbJoined:'Vous êtes au classement', lbLeave:'Quitter le classement', lbLeaveSure:'Supprimer nom et temps ?', lbOrWallet:'Ou avec un wallet : vous signez un message, ce n’est pas une transaction et c’est gratuit. Les propriétaires de Seeker reçoivent le badge SEEKER.', lbWithWallet:'Avec un wallet', lbFine:'Le classement affiche le nom choisi ou une adresse de wallet abrégée. Ni compte, ni e-mail.' },
+  tr: { lbNickTxt:'Sıralamaya girmek için bir isim seç. Cüzdan veya hesap gerekmez.', lbNickPh:'İsim (3–14 karakter)', lbNickBad:'İsim 3–14 harf veya rakam olmalı, uygunsuz kelime içermemeli.', lbNickTaken:'Bu isim zaten var. Başka bir isim dene.', lbNickSave:'Kaydet', lbNickChange:'İsmi değiştir', lbJoin:'Sıralamaya gir', lbJoined:'Sıralamadasın', lbLeave:'Sıralamadan çık', lbLeaveSure:'İsim ve süreler silinsin mi?', lbOrWallet:'Ya da cüzdanla gir: bir mesaj imzalarsın, işlem değildir ve ücretsizdir. Seeker sahipleri SEEKER rozetini alır.', lbWithWallet:'Cüzdanla', lbFine:'Sıralama seçtiğin ismi veya kısaltılmış cüzdan adresini gösterir. Hesap yok, e-posta yok.' } };
+for (const l of LANGS) Object.assign(T[l], LBN_TXT[l] || LBN_TXT.en);
+if (PLAY) {   // no wallet in the Google Play edition, so its texts do not mention one
+  const P = { el: ['Διάλεξε ένα όνομα για να μπεις στην κατάταξη. Δεν χρειάζεται λογαριασμός.', 'Η κατάταξη δείχνει το όνομα που διάλεξες. Χωρίς λογαριασμό και χωρίς email.'], en: ['Pick a name to join the ranking. No account needed.', 'The ranking shows the name you picked. No account, no email.'],
+    es: ['Elige un nombre para entrar en el ranking. Sin cuenta.', 'El ranking muestra el nombre que elegiste. Sin cuenta ni email.'], pt: ['Escolha um nome para entrar no ranking. Sem conta.', 'O ranking mostra o nome que você escolheu. Sem conta nem email.'],
+    de: ['Wähle einen Namen für die Bestenliste. Ohne Konto.', 'Die Bestenliste zeigt deinen gewählten Namen. Kein Konto, keine E-Mail.'], fr: ['Choisissez un nom pour entrer au classement. Sans compte.', 'Le classement affiche le nom choisi. Ni compte, ni e-mail.'], tr: ['Sıralamaya girmek için bir isim seç. Hesap gerekmez.', 'Sıralama seçtiğin ismi gösterir. Hesap yok, e-posta yok.'] };
+  for (const l of LANGS) [T[l].lbNickTxt, T[l].lbFine] = P[l] || P.en;
+}
 const BR_TXT = {
   el: { fell:'ΕΠΕΣΕΣ', fellSub:'Πάτα {b} πριν τις κόκκινες στροφές' }, en: { fell:'YOU FELL', fellSub:'Hold {b} before the red corners' },
   es: { fell:'TE CAÍSTE', fellSub:'Mantén {b} antes de las curvas rojas' }, pt: { fell:'VOCÊ CAIU', fellSub:'Segure {b} antes das curvas vermelhas' },

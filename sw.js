@@ -1,7 +1,8 @@
 // Offline support: keeps a copy of the game on the device after the first online launch.
 // Pages load network-first (players get updates when online), everything else comes from the cache.
 // Raise the number in CACHE every time you change a file, so phones pick up the change.
-const CACHE = 'sv-bullrun-v77';
+const CACHE = 'sv-bullrun-v78';
+const MUSIC = 'sv-bullrun-music-1';   // the big music files stay on the phone across updates; raise only when a file in music/ changes
 const CORE = [
   './',
   './index.html',
@@ -11,9 +12,9 @@ const CORE = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './wallet.bundle.js',
-  './music/race.mp3',
   './sound/engine-loop.mp3',
   './sound/engine-rev.mp3',
+  './sound/squeal.mp3',
   './fonts/commissioner-greek-400-normal.woff2',
   './fonts/commissioner-greek-600-normal.woff2',
   './fonts/commissioner-greek-800-normal.woff2',
@@ -41,7 +42,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== MUSIC).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -56,7 +57,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    if (res.ok) { const copy = res.clone(); caches.open(new URL(req.url).pathname.includes('/music/') ? MUSIC : CACHE).then(c => c.put(req, copy)); }
     return res;
   })));
 });

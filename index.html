@@ -2161,11 +2161,27 @@ function noise(du, freq, vol, type){
 /* recorded engine: "Car Throttle Static" by tanweraman (steady revs, looped, pitch follows the gears) and "Car Engine" by
    Dragon Studio (one rev at the start and on nitro), both Pixabay Content License. The synth hum above only plays until they load. */
 const ENG = { load: false, loop: null, rev: null, src: null, f: null, g: null };
+// tyre squeal: a loop that is always running and only made audible while the car drifts, slides wide or launches with nitro
+const SQ = { src: null, g: null, burst: 0, slide: 0, lv: 0 };
+function squealTick(){
+  if (!SQ.src) return;
+  const now = performance.now(), dt = Math.min(.1, (now - (SQ.t || now)) / 1000); SQ.t = now;
+  SQ.burst = Math.max(0, SQ.burst - dt); SQ.slide = Math.max(0, SQ.slide - dt * 4);
+  const on = state === 'race' && !muted && !(fallT > 0) && !(flyH > .3);
+  const lv = on ? Math.max(clamp((drift - .25) / .6, 0, 1), SQ.slide, Math.min(1, SQ.burst / .45)) : 0, t = AC.currentTime;
+  SQ.lv = lv; SQ.g.gain.setTargetAtTime(lv * SQ_VOL, t, lv > 0 ? .04 : .09);
+  SQ.src.playbackRate.setTargetAtTime(.86 + .22 * clamp(v / MAXV, 0, 1.2) + .06 * drift + (SQ.burst > 0 ? .12 : 0), t, .08);
+}
+const SQ_VOL = .11;
 function engineLoad(){
   if (ENG.load || !AC) return; ENG.load = true;
   const get = n => fetch('./sound/engine-' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b));
   get('loop').then(b => { ENG.loop = b; engineLoopStart(); }).catch(() => { ENG.load = false; });
   get('rev').then(b => { ENG.rev = b; }).catch(() => {});
+  fetch('./sound/squeal.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(b => {
+    SQ.g = AC.createGain(); SQ.g.gain.value = 0; const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = 3.2;
+    s.connect(SQ.g); SQ.g.connect(master); s.start(0, .2); SQ.src = s;
+  }).catch(() => {});
 }
 function engineLoopStart(){
   const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = .5;   // no deep growl
@@ -2181,6 +2197,7 @@ function engineRev(vol){
 }
 function engineTick(throttle){
   if (!AC || !eG) return;
+  squealTick();
   const t = AC.currentTime;
   if (muted || !(state === 'race' || state === 'count' || state === 'ending')) { eG.gain.setTargetAtTime(0, t, .08); if (ENG.src) ENG.g.gain.setTargetAtTime(0, t, .08); return; }
   const sp = v / MAXV, gears = 5, gs = Math.min(gears - 1, Math.floor(sp * gears * .999)), within = sp * gears - gs;
@@ -2281,33 +2298,39 @@ function mDrum(t, kind){
   g.gain.setValueAtTime(v0, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
   s.connect(f); f.connect(g); g.connect(MUS.bus); s.start(t, Math.random() * .5); s.stop(t + d + .05);
 }
-// Liquidation Chase and Skyway play a recorded track ("Cold Nights" by nest-beatzofficial, Pixabay Content License), looped.
-// It loads the first time a chase starts; until then the built-in rock plays.
-// All other races play "Car Music" by Alex Morgan (Pixabay Content License), rearranged on its own beat into a 32-second loop.
-// a / b: loop points in seconds (race.mp3 carries .2 s of wrapped audio on both sides, so the mp3 padding never leaves a gap)
-const REC = { chase: { url: './music/chase.mp3' }, race: { url: './music/race.mp3', a: .2, b: 32.2 } };
-function loadRec(k){
-  const R = REC[k]; if (R.load || !AC) return; R.load = true;
-  fetch(R.url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => AC.decodeAudioData(b)).then(buf => { R.buf = buf; })
-    .catch(() => { setTimeout(() => { R.load = false; }, 5000); });
+// Race music: four recorded tracks that take turns, a new one every race (and inside long runs when one ends).
+// "Statement" by NEFFEX, "The New Me" by The Soundlings and "Keep It Movin" by Jahdean come from the YouTube Audio Library,
+// "Cold Nights" by nest-beatzofficial from Pixabay. The library does not allow handing out its files on their own, so all four
+// are edited for the game and packed (every byte ^ 0x5A). Only the playing track, and the next one, are kept decoded in memory.
+// Until the first one is ready, and offline before any was downloaded, the built-in music plays.
+const TRK = ['statement', 'newme', 'coldnights', 'keepit'];
+const PLS = { i: (parseInt(store.get('bullrun_trk'), 10) || 0) % TRK.length, next: null, loading: false, retry: 0, end: 0 };
+function recLoad(){   // fetch and decode the next track in line
+  if (PLS.loading || PLS.next || !AC || performance.now() < PLS.retry) return;
+  PLS.loading = true; const i = PLS.i;
+  fetch('./music/' + TRK[i] + '.dat').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+    .then(b => { const u = new Uint8Array(b); for (let k = 0; k < u.length; k++) u[k] ^= 0x5A; return AC.decodeAudioData(b); })
+    .then(buf => { PLS.next = buf; PLS.fails = 0; })
+    .catch(() => { PLS.i = (i + 1) % TRK.length; PLS.fails = (PLS.fails || 0) + 1; PLS.retry = PLS.fails < TRK.length ? 0 : performance.now() + 20000; })
+    .finally(() => { PLS.loading = false; });
 }
-function recTrack(want){   // 'chase', 'race' or null: fades out whatever else is playing
-  if (MUS.recSrc && MUS.recKey !== want) {
-    const t = AC.currentTime; MUS.recGain.gain.setTargetAtTime(.0001, t, .25); MUS.recSrc.stop(t + 1.2); MUS.recSrc = null; MUS.recKey = null;
+function recTrack(want){
+  if (MUS.recSrc && !want) {
+    const t = AC.currentTime; MUS.recSrc.onended = null; MUS.recGain.gain.setTargetAtTime(.0001, t, .25); MUS.recSrc.stop(t + 1.2); MUS.recSrc = null; MUS.recKey = null;
   }
-  const R = want && REC[want];
-  if (R && !MUS.recSrc && R.buf) {
+  if (want && !MUS.recSrc && PLS.next) {
     const src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
-    src.buffer = R.buf; src.loop = true; if (R.b) { src.loopStart = R.a; src.loopEnd = R.b; }
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.62, t + (R.b ? .15 : .8));
-    src.connect(g); g.connect(MUS.bus); src.start(t, R.a || 0); MUS.recSrc = src; MUS.recGain = g; MUS.recKey = want;
+    src.buffer = PLS.next; g.gain.value = .62; src.connect(g); g.connect(MUS.bus); src.start(t);
+    MUS.recSrc = src; MUS.recGain = g; MUS.recKey = TRK[PLS.i]; PLS.end = t + src.buffer.duration; PLS.next = null;
+    PLS.i = (PLS.i + 1) % TRK.length; store.set('bullrun_trk', String(PLS.i));
+    src.onended = () => { if (MUS.recSrc === src) { MUS.recSrc = null; MUS.recKey = null; } };
   }
 }
 function musicTick(){
   if (!AC || !MUS.bus) return;
-  const rockOn = mode === 'chase' || BRIDGE();   // Skyway plays the Chase track too
-  if (musicOn && !muted) loadRec(rockOn ? 'chase' : 'race');
-  recTrack((state === 'race' || state === 'count' || state === 'ending' || state === 'paused') && musicOn && !muted ? (rockOn ? 'chase' : 'race') : null);
+  const rockOn = mode === 'chase' || BRIDGE(), recWant = (state === 'race' || state === 'count' || state === 'ending' || state === 'paused') && musicOn && !muted;
+  if (musicOn && !muted && (!MUS.recSrc || AC.currentTime > PLS.end - 25)) recLoad();
+  recTrack(recWant);
   const racing = state === 'race' || state === 'count' || state === 'ending', on = musicOn && !muted && !document.hidden && state !== 'paused';
   const target = !on ? 0 : racing ? .34 : state === 'over' ? .2 : .24;
   if (Math.abs(target - MUS.level) > .001) { MUS.level = target; MUS.bus.gain.setTargetAtTime(target, AC.currentTime, .4); }
@@ -2319,7 +2342,7 @@ function musicTick(){
     const t = MUS.next, st = MUS.step % 16;
     if (st === 0) { MUS.bar++; const want = rockOn && racing ? 3 : curB % 3; if (want !== MUS.song && (MUS.bar % 4 === 1 || want === 3 || MUS.song === 3)) { MUS.song = want; if (want === 3) MUS.bar = 0; } }
     const S = SONGS[MUS.song], sd = 60 / S.bpm / 4;
-    if (MUS.recSrc) { MUS.next += sd; MUS.step++; continue; }   // the recorded track is playing
+    if (MUS.recSrc || (recWant && PLS.loading && !PLS.fails)) { MUS.next += sd; MUS.step++; continue; }   // the recorded track is playing
     if (S.rock) {
       // Liquidation Chase: big ringing power chords (no chugging), a lead guitar melody, bass on the beat, straight rock drums
       const bi = MUS.bar % 4, r = S.root + S.prog[bi];
@@ -2494,7 +2517,7 @@ function updateFly(dt){
 const flying = () => flyH > 1.2;
 function fireNitro(){
   if (state !== 'race' || nitroCharges <= 0 || nitroTime > 0) return;
-  nitroCharges--; MS.nitro++; nitroTime = 4.5; engineRev(.07); shake = Math.max(shake, .15);
+  nitroCharges--; MS.nitro++; nitroTime = 4.5; engineRev(.07); if (flyH < .3) { SQ.burst = .95; const [sx, sy] = playerScreen(0), sk = fx.width / 400; for (let q = 0; q < 8; q++) for (const o of [-1, 1]) tyreSmoke(sx + o * 32 * sk, sy + 16 * sk, o * (20 + Math.random() * 60) * sk, sk); } shake = Math.max(shake, .15);
   noise(.9, 1600, .22); tone(180, .7, 'sawtooth', .05, 520);
   try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
 }
@@ -2697,7 +2720,7 @@ function tyreSmoke(x, y, vx, kk){   // soft wisps from the same steam sprites as
   emit(x, y, vx, (10 + Math.random() * 40) * kk, .6 + Math.random() * .4, '', (7 + Math.random() * 6) * kk, 'steam');
   const q = parts[parts.length - 1]; if (q) { q.rot = Math.random() * TAU; q.spin = (Math.random() - .5) * 1.6; q.img = STEAM[(Math.random() * 3) | 0]; }
 }
-let drift = 0, driftSg = 1, driftT = 0, driftBoostT = 0, driftSndT = 0;
+let drift = 0, driftSg = 1, driftT = 0, driftBoostT = 0;
 function driftTick(dt, k, air, brk){
   const load = Math.abs(k) * v * v, into = !((k > 0 && steer > .3) || (k < 0 && steer < -.3));   // anything but steering out of the corner
   const ok = state === 'race' && !air;
@@ -2725,7 +2748,6 @@ function driftTick(dt, k, air, brk){
   if (drift > .3) {
     const [x, y] = playerScreen(0), kk = fx.width / 400;
     if (Math.random() < .45) for (const o of [-1, 1]) tyreSmoke(x + o * 32 * kk, y + 16 * kk, driftSg * (30 + Math.random() * 70) * kk, kk);
-    driftSndT -= dt; if (driftSndT <= 0) { driftSndT = .14; noise(.17, 2300 + Math.random() * 400, .035 * drift); }
   }
 }
 /* Skyway: sliding, the brake hint, falling off and coming back */
@@ -2738,7 +2760,7 @@ function brSlideFx(ex, sg){
   shake = Math.max(shake, Math.min(.18, ex * .004));
   if (Math.random() < .7) { const [x, y] = playerScreen(0), kk = fx.width / 400;
     for (const o of [-1, 1]) tyreSmoke(x + o * 30 * kk, y + 12 * kk, sg * 70 * kk, kk); }
-  scrapeT -= 1 / 60; if (scrapeT <= 0) { scrapeT = .16; noise(.16, 1700 + Math.random() * 500, .05); }
+  SQ.slide = Math.max(SQ.slide, Math.min(1, .35 + ex * .03));
 }
 function brHintTick(){
   let on = false;
@@ -3903,7 +3925,7 @@ if (!store.get('bullrun_news_t11')) {
 if (WAL.addr && ONLINE) checkHolder(false);
 if (tiltMode) tiltStart(false);
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('italic 900 40px Saira'), document.fonts.load('italic 800 20px Saira')]).then(redrawTextTextures).catch(() => {});
-window.__bullrun = { end(won, t){ endRace(won, t); }, set bot(x){ bot = !!x; }, get rv(){ return { rivals: rivals.map(r => ({ kind: r.kind, name: r.name, s: +r.s.toFixed(1), d: +r.d.toFixed(2), fin: r.fin, vis: r.mesh.visible })), sP, raceT, state, rec: ghRec && ghRec.S.length, mirror: !!mirror && !mirror.fr.hidden }; }, ghEncode, ghDecode, startRace, netMsg, get NET(){ return NET; }, card: (a, b, c) => shareCard(a, b, c), get streak(){ return streakNow(); }, get drag(){ return { on: dragMode, id: DRAG.id, d, steer }; }, get gfx(){ return { mode: gfxMode, level: gfxLevel, ceil: gfxCeil, dpr: DPR }; }, set gfx(l){ gfxMode = 'test'; setGfx(l); }, get mus(){ return { step: MUS.step, song: MUS.song, level: MUS.level, ctx: AC && AC.state, track: MUS.recKey || null, buf: Object.keys(REC).filter(k => REC[k].buf) }; }, get info(){ return renderer.info.render.calls + ' calls ' + renderer.info.render.triangles + ' tris'; }, get state(){ return state; }, get raceT(){ return raceT; }, get result(){ return result; },
+window.__bullrun = { get sq(){ return SQ.lv; }, end(won, t){ endRace(won, t); }, set bot(x){ bot = !!x; }, get rv(){ return { rivals: rivals.map(r => ({ kind: r.kind, name: r.name, s: +r.s.toFixed(1), d: +r.d.toFixed(2), fin: r.fin, vis: r.mesh.visible })), sP, raceT, state, rec: ghRec && ghRec.S.length, mirror: !!mirror && !mirror.fr.hidden }; }, ghEncode, ghDecode, startRace, netMsg, get NET(){ return NET; }, card: (a, b, c) => shareCard(a, b, c), get streak(){ return streakNow(); }, get drag(){ return { on: dragMode, id: DRAG.id, d, steer }; }, get gfx(){ return { mode: gfxMode, level: gfxLevel, ceil: gfxCeil, dpr: DPR }; }, set gfx(l){ gfxMode = 'test'; setGfx(l); }, get mus(){ return { step: MUS.step, song: MUS.song, level: MUS.level, ctx: AC && AC.state, track: MUS.recKey || null, next: PLS.next ? TRK[PLS.i] : null, loading: PLS.loading }; }, get info(){ return renderer.info.render.calls + ' calls ' + renderer.info.render.triangles + ' tris'; }, get state(){ return state; }, get raceT(){ return raceT; }, get result(){ return result; },
   get cars(){ return cars.map(c => ({ s: c.s, lane: c.lane })); }, set shotCam(f){ SHOTCAM = f; }, get fly(){ return { charges: flyCharges, t: flyT, h: flyH, kmh: Math.round(v * 3.6), s: sP }; }, get chase(){ return { n: chasers.length, coll: collateral, knocks, escapes, list: chasers.map(c => ({ gap: +(sP - c.s).toFixed(1), lane: c.lane, phase: c.phase })) }; }, get hits(){ return hitsN; }, get ms(){ return Object.assign({}, MS); }, setPar(a){ TRACKS.forEach((t, i) => { if (a[i] != null) t.par = a[i]; }); }, get d(){ return d; }, get steerV(){ return steer; }, get tilt(){ return TILT; }, jump(x){ sP = x; }, start: startRace, garage: openGarage, go, set bot(x){ bot = x; }, set autoGas(x){ autoGas = x; }, setPar(arr){ arr.forEach((p, i) => TRACKS[i].par = p); },
   sim(sec){ for (let i = 0; i < sec * 60; i++) { if (state !== 'paused' && state !== 'over') update(1 / 60); } },
   simUntilOver(maxSec){ let i = 0; while (state !== 'over' && i < maxSec * 60) { update(1 / 60); if (state === 'ending') { endT = 0; update(1 / 60); } i++; } return result; },

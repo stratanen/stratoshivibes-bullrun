@@ -2358,9 +2358,19 @@ function musicTick(){
 // The angle at the start of each race is taken as straight ahead. 2.5° dead zone, full lock at 20°.
 let tiltMode = store.get('bullrun_steer') === 'tilt', dragMode = store.get('bullrun_steer') === 'drag';
 const TILT = { ok: false, seen: false, raw: 0, zero: 0, zeroN: 0, zeroSum: 0, val: 0, listening: false, last: 0 };
+let tiltWant = tiltMode;   // what the player chose; tiltMode can fall back to the buttons while the sensor is silent
 function onMotion(e){
-  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null || g.y == null) return;
+  TILT.motion = true; tiltFeed(g);
+}
+function onOrient(e){   // some phones only report the orientation: work out gravity from it
+  if (TILT.motion || e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, c = e.gamma * Math.PI / 180;
+  tiltFeed({ x: -Math.cos(b) * Math.sin(c) * 9.81, y: Math.sin(b) * 9.81 });
+}
+function tiltFeed(g){
   TILT.seen = true;
+  if (tiltWant && !tiltMode) { tiltMode = true; tiltRecenter(); if (state !== 'count') TILT.zeroN = 0; applyLang(); setUI(); toast(T[lang].tiltOk); }   // the sensor woke up late
   const a = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
   let sx = g.x * Math.cos(a) - g.y * Math.sin(a);
   if (/iPhone|iPad|iPod/.test(navigator.userAgent)) sx = -sx;
@@ -2374,18 +2384,21 @@ function onMotion(e){
   TILT.val = Math.abs(d) < dz ? 0 : clamp((d - Math.sign(d) * dz) / (full - dz), -1, 1);
 }
 function tiltRecenter(){ TILT.zeroN = -1; TILT.zeroSum = 0; TILT.zero = TILT.raw; }   // measuring starts late in the countdown (see update)
-async function tiltStart(fromClick){
+async function tiltStart(fromClick){   // true = listening, false = blocked by the browser or phone settings
   if (TILT.listening) return true;
-  try {
-    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-      if (!fromClick) return false;
-      const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false;
-    }
-    addEventListener('devicemotion', onMotion); TILT.listening = true; return true;
-  } catch (e) { return false; }
+  const ask = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+  if (ask && !fromClick && /iPhone|iPad|iPod/.test(navigator.userAgent)) return false;
+  if (!TILT.on) { TILT.on = true; addEventListener('devicemotion', onMotion); addEventListener('deviceorientation', onOrient); }
+  if (ask) { try { const p = await DeviceMotionEvent.requestPermission(); if (p === 'denied') return false; } catch (e) { return !!TILT.seen; } }
+  TILT.listening = true; return true;
 }
-function tiltCheckLater(){
-  setTimeout(() => { if (tiltMode && !TILT.seen) { tiltMode = false; store.set('bullrun_steer', 'btn'); toast(T[lang].tiltOff); applyLang(); setUI(); } }, 1600);
+let tiltTimer = 0;
+function tiltCheck(started){   // starts counting only after any permission question is answered
+  clearTimeout(tiltTimer);
+  Promise.resolve(started).then(ok => { tiltTimer = setTimeout(() => {
+    if (!tiltMode || TILT.seen) return;
+    tiltMode = false; applyLang(); setUI(); toast(T[lang].tiltOff, T[lang][ok ? 'tiltOffSub' : 'tiltBlocked']);   // the choice stays saved, so the next race tries again
+  }, ok ? 4000 : 0); });
 }
 
 /* ================= input ================= */
@@ -3198,7 +3211,7 @@ function startRace(opt){
   rvStart(opt);
   equipValid();
   state = 'count'; countT = 3.2; countShown = ''; lastPips = -1; lastBar = -1; hc.prog = -1;
-  if (tiltMode) { tiltStart(true); tiltRecenter(); tiltCheckLater(); }
+  if (tiltWant) { tiltMode = true; const st = tiltStart(true); tiltRecenter(); tiltCheck(st); }
   setUI(); perf.reset();
 }
 function endRace(won, tFinish){
@@ -3727,9 +3740,9 @@ async function restore(){
 /* ================= wiring ================= */
 $('segLang').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lang = b.dataset.v; store.set('bullrun_lang', lang); applyLang(); });
 $('segSteer').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.v === 'tilt') { const ok = await tiltStart(true); if (!ok) { toast(T[lang].tiltOff); return; } tiltMode = true; dragMode = false; store.set('bullrun_steer', 'tilt'); toast(T[lang].tiltOk, T[lang].tiltHint); tiltCheckLater(); }
-  else if (b.dataset.v === 'drag') { tiltMode = false; dragMode = true; store.set('bullrun_steer', 'drag'); toast(T[lang].dragOk, T[lang].dragHint); }
-  else { tiltMode = false; dragMode = false; store.set('bullrun_steer', 'btn'); }
+  if (b.dataset.v === 'tilt') { tiltWant = tiltMode = true; dragMode = false; store.set('bullrun_steer', 'tilt'); const st = tiltStart(true); tiltCheck(st); if (await st) toast(T[lang].tiltOk, T[lang].tiltHint); }
+  else if (b.dataset.v === 'drag') { tiltWant = tiltMode = false; dragMode = true; store.set('bullrun_steer', 'drag'); toast(T[lang].dragOk, T[lang].dragHint); }
+  else { tiltWant = tiltMode = false; dragMode = false; store.set('bullrun_steer', 'btn'); }
   applyLang(); setUI(); });
 $('segMus').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; musicOn = b.dataset.v === 'on'; store.set('bullrun_music', musicOn ? '1' : '0'); audioStart(); applyLang(); });
 $('segSnd').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; muted = b.dataset.v === 'off'; store.set('bullrun_mute', muted ? '1' : '0'); if (!muted) audioStart(); else engineTick(false); applyLang(); });
@@ -3945,6 +3958,8 @@ const RV_TXT = {
     pickTrack:'Parkur', waitHost:'Yarışı ev sahibi başlatacak.', need2:'En az bir oyuncu daha gerekli.', invite:'Rollway’de benimle yarış! Kod: {c}', challengeText:'Rollway süremi geç: {tr} parkurunda {t}', leave:'Çık', again:'Odaya dön', live:'CANLI', noPause:'Canlı yarışta duraklatma yok.', livePause:'Yarış canlı ve durmuyor. Diğerleri yarışmaya devam ediyor.', keepRacing:'Devam et', quitRace:'Yarıştan çık' }
 };
 for (const l of LANGS) Object.assign(T[l], RV_TXT[l] || {});
+const TILT_TXT = {"en": {"tiltOff": "No signal from the motion sensor. Using buttons.", "tiltOffSub": "The next race tries again.", "tiltBlocked": "Motion sensors are blocked in the browser or phone settings."}, "el": {"tiltOff": "Δεν έρχεται σήμα από τον αισθητήρα κίνησης. Παίζεις με κουμπιά.", "tiltOffSub": "Στον επόμενο αγώνα θα ξαναδοκιμάσει.", "tiltBlocked": "Οι αισθητήρες κίνησης είναι κλειστοί στις ρυθμίσεις του browser ή του κινητού."}, "es": {"tiltOff": "No llega señal del sensor de movimiento. Se usan los botones.", "tiltOffSub": "En la próxima carrera lo intentará de nuevo.", "tiltBlocked": "Los sensores de movimiento están bloqueados en los ajustes del navegador o del móvil."}, "pt": {"tiltOff": "Sem sinal do sensor de movimento. Usando os botões.", "tiltOffSub": "Na próxima corrida tenta de novo.", "tiltBlocked": "Os sensores de movimento estão bloqueados nas configurações do navegador ou do celular."}, "de": {"tiltOff": "Kein Signal vom Bewegungssensor. Es werden die Tasten verwendet.", "tiltOffSub": "Beim nächsten Rennen wird es erneut versucht.", "tiltBlocked": "Die Bewegungssensoren sind in den Browser- oder Handy-Einstellungen blockiert."}, "fr": {"tiltOff": "Aucun signal du capteur de mouvement. Boutons utilisés.", "tiltOffSub": "Nouvel essai à la prochaine course.", "tiltBlocked": "Les capteurs de mouvement sont bloqués dans les réglages du navigateur ou du téléphone."}, "tr": {"tiltOff": "Hareket sensöründen sinyal gelmiyor. Düğmeler kullanılıyor.", "tiltOffSub": "Sonraki yarışta yeniden denenecek.", "tiltBlocked": "Hareket sensörleri tarayıcı veya telefon ayarlarında kapalı."}};
+for (const l of LANGS) Object.assign(T[l], TILT_TXT[l]);
 const LBN_TXT = {
   el: { lbNickTxt:'Διάλεξε ένα όνομα για να μπεις στην κατάταξη. Δεν χρειάζεται πορτοφόλι ή λογαριασμός.', lbNickPh:'Όνομα (3–14 χαρακτήρες)', lbNickBad:'Το όνομα θέλει 3–14 γράμματα ή αριθμούς, χωρίς ακατάλληλες λέξεις.', lbNickTaken:'Το όνομα υπάρχει ήδη. Δοκίμασε άλλο.', lbNickSave:'Αποθήκευση', lbNickChange:'Αλλαγή ονόματος', lbLeaveSure:'Διαγραφή ονόματος και χρόνων;', lbOrWallet:'Ή μπες με πορτοφόλι: υπογράφεις ένα μήνυμα, δεν είναι συναλλαγή και δεν κοστίζει τίποτα. Οι κάτοχοι Seeker παίρνουν το σήμα SEEKER.', lbWithWallet:'Με πορτοφόλι', lbFine:'Η κατάταξη δείχνει το όνομα που διάλεξες ή συντομευμένη τη διεύθυνση του πορτοφολιού. Χωρίς λογαριασμό και χωρίς email.' },
   en: { lbNickTxt:'Pick a name to join the ranking. No wallet or account needed.', lbNickPh:'Name (3–14 characters)', lbNickBad:'A name needs 3–14 letters or numbers, and no inappropriate words.', lbNickTaken:'Someone already has that name. Try another one.', lbNickSave:'Save', lbNickChange:'Change name', lbLeaveSure:'Delete name and times?', lbOrWallet:'Or join with a wallet: you sign one message, it is not a transaction and costs nothing. Seeker owners get the SEEKER badge.', lbWithWallet:'With a wallet', lbFine:'The ranking shows the name you picked, or a shortened wallet address. No account, no email.' },

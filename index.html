@@ -183,10 +183,12 @@ html.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!importan
 .mkt h3 i{width:10px;height:10px;border-radius:3px;display:block}
 .opt.dn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
 .trow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.trk{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);cursor:pointer;text-align:left;min-width:0;color:var(--ink)}
+.trk{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(22,14,48,.66);cursor:pointer;text-align:left;min-width:0;color:var(--ink)}
 .trk b{font:italic 900 15px/1.1 var(--fd);letter-spacing:.01em;text-wrap:balance;hyphens:auto;overflow-wrap:anywhere;max-width:100%}
 .trk .n{font:italic 900 12px var(--fd);color:var(--dim)}
 .trk .sm{font:600 11.5px var(--fb);color:var(--dim);font-variant-numeric:tabular-nums}
+.trk .ds{font:500 12.5px/1.35 var(--fb);color:rgba(236,232,255,.86);text-wrap:pretty}
+.trk .lv{font-style:normal;font-weight:800}.trk .l0{color:#14f0a0}.trk .l1{color:var(--gold)}.trk .l2{color:#ff7a90}
 .trk .st{display:flex;gap:2px}
 .trk .st svg{width:15px;height:15px;fill:rgba(255,255,255,.18)}
 .trk .st svg.on{fill:var(--gold);filter:drop-shadow(0 0 4px rgba(255,194,74,.6))}
@@ -309,6 +311,7 @@ h3.lab{margin:4px 0 0}
   .trk .n{grid-row:1 / 3;font-size:16px}
   .trk b{grid-column:2;font-size:16px;hyphens:none;overflow-wrap:normal}
   .trk .sm{grid-column:2}
+  .trk .ds{grid-column:2 / -1;margin:2px 0 1px}
   .trk .mc{grid-column:2}
   .trk .st{grid-column:3;grid-row:1 / 3}
   .trk .lk{position:static;grid-column:3;grid-row:1 / 3;width:18px;height:18px}
@@ -3387,8 +3390,25 @@ function renderHome(){
   $('meta').textContent = bank + ' ' + L.bankWord;
   paintWalletBtn();
 }
+// one line per track for the track list, written from what each road really has (bends, slopes, corkscrews, traffic); lv = difficulty words
+const TRK_TXT = {
+  el: { lv: ["Εύκολη", "Μέτρια", "Δύσκολη"],
+    d: ["Ανοιχτές στροφές και μία βίδα. Η καλύτερη για αρχή.", "Λίγο πιο μεγάλη, με απαλές στροφές και λοφάκια.", "Γρήγορη, με δύο βίδες και συχνές αλλαγές κατεύθυνσης.", "Πολλά ανεβοκατεβάσματα στο φαράγγι και μία βίδα.", "Οι στροφές κλείνουν περισσότερο. Δύο βίδες στη διαδρομή.", "Μεγάλη διαδρομή με συνεχόμενες στροφές. Θέλει ρυθμό.", "Λίγες αλλά κλειστές στροφές. Πρόσεχε τα αυτοκίνητα.", "Στροφή πάνω στη στροφή, σχεδόν χωρίς ευθεία να ξεκουραστείς.", "Η πιο στριφτή από τις κανονικές, με απότομες κλίσεις.", "Πέντε βίδες στη σειρά και λίγη κίνηση. Για το θέαμα.", "Γέφυρα χωρίς προστατευτικά, τούνελ και drift. Στις κόκκινες στροφές θέλει φρένο."] },
+  en: { lv: ["Easy", "Medium", "Hard"],
+    d: ["Wide bends and one corkscrew. The best place to start.", "A little longer, with gentle bends and small hills.", "Fast, with two corkscrews and frequent changes of direction.", "Plenty of ups and downs in the canyon, and one corkscrew.", "The bends get tighter. Two corkscrews on the way.", "A long run of bend after bend. Find your rhythm.", "Few bends, but tight ones. Watch the traffic.", "Bend after bend, with hardly a straight to rest on.", "The most winding of the regular tracks, with steep slopes.", "Five corkscrews in a row and little traffic. For the show.", "A bridge with no guard rails, tunnels and drifting. Brake for the red corners."] },
+  es: { lv: ["Fácil", "Media", "Difícil"],
+    d: ["Curvas abiertas y un tirabuzón. La mejor para empezar.", "Algo más larga, con curvas suaves y pequeñas colinas.", "Rápida, con dos tirabuzones y muchos cambios de dirección.", "Muchas subidas y bajadas en el cañón y un tirabuzón.", "Las curvas se cierran más. Dos tirabuzones en el camino.", "Recorrido largo, curva tras curva. Busca el ritmo.", "Pocas curvas, pero cerradas. Cuidado con el tráfico.", "Curva tras curva, casi sin rectas para descansar.", "La más sinuosa de las normales, con pendientes fuertes.", "Cinco tirabuzones seguidos y poco tráfico. Puro espectáculo.", "Un puente sin barreras, túneles y derrapes. Frena en las curvas rojas."] },
+  pt: { lv: ["Fácil", "Média", "Difícil"],
+    d: ["Curvas abertas e um parafuso. A melhor para começar.", "Um pouco mais longa, com curvas suaves e pequenas colinas.", "Rápida, com dois parafusos e muitas mudanças de direção.", "Muitas subidas e descidas no cânion e um parafuso.", "As curvas ficam mais fechadas. Dois parafusos no caminho.", "Percurso longo, curva após curva. Encontre o ritmo.", "Poucas curvas, mas fechadas. Cuidado com o trânsito.", "Curva após curva, quase sem reta para descansar.", "A mais sinuosa das normais, com ladeiras íngremes.", "Cinco parafusos seguidos e pouco trânsito. Puro espetáculo.", "Uma ponte sem guard-rails, túneis e drift. Freie nas curvas vermelhas."] },
+  de: { lv: ["Leicht", "Mittel", "Schwer"],
+    d: ["Weite Kurven und ein Korkenzieher. Ideal für den Anfang.", "Etwas länger, mit sanften Kurven und kleinen Hügeln.", "Schnell, mit zwei Korkenziehern und vielen Richtungswechseln.", "Viel Auf und Ab im Canyon und ein Korkenzieher.", "Die Kurven werden enger. Zwei Korkenzieher unterwegs.", "Lange Strecke, Kurve an Kurve. Finde deinen Rhythmus.", "Wenige, aber enge Kurven. Achte auf den Verkehr.", "Kurve an Kurve, kaum eine Gerade zum Ausruhen.", "Die kurvigste der normalen Strecken, mit steilen Hängen.", "Fünf Korkenzieher hintereinander, wenig Verkehr. Für die Show.", "Eine Brücke ohne Leitplanken, Tunnel und Drifts. Vor roten Kurven bremsen."] },
+  fr: { lv: ["Facile", "Moyenne", "Difficile"],
+    d: ["Virages larges et une vrille. Idéale pour débuter.", "Un peu plus longue, virages doux et petites collines.", "Rapide, avec deux vrilles et de nombreux changements de direction.", "Beaucoup de montées et descentes dans le canyon, et une vrille.", "Les virages se resserrent. Deux vrilles en chemin.", "Long parcours, virage après virage. Trouvez le rythme.", "Peu de virages, mais serrés. Attention au trafic.", "Virage après virage, presque aucune ligne droite pour souffler.", "La plus sinueuse des pistes normales, avec de fortes pentes.", "Cinq vrilles à la suite et peu de trafic. Pour le spectacle.", "Un pont sans glissières, des tunnels et du drift. Freinez aux virages rouges."] },
+  tr: { lv: ["Kolay", "Orta", "Zor"],
+    d: ["Geniş virajlar ve bir burgu. Başlamak için en iyisi.", "Biraz daha uzun, yumuşak virajlar ve küçük tepeler.", "Hızlı, iki burgu ve sık yön değişimi var.", "Kanyonda bol iniş çıkış ve bir burgu.", "Virajlar daralıyor. Yolda iki burgu var.", "Uzun parkur, viraj üstüne viraj. Ritmini bul.", "Az ama keskin viraj. Trafiğe dikkat et.", "Viraj üstüne viraj, dinlenecek düzlük neredeyse yok.", "Normal parkurların en virajlısı, dik yokuşlarla.", "Arka arkaya beş burgu, az trafik. Tam bir gösteri.", "Bariyersiz köprü, tüneller ve drift. Kırmızı virajlarda fren yap."] } };
+const TRK_LV = [0, 0, 0, 1, 1, 1, 2, 2, 2, 1, 2];   // 0 easy, 1 medium, 2 hard
 function renderTracks(){
-  const L = T[lang], box = $('trackList'); box.innerHTML = '';
+  const L = T[lang], TX = TRK_TXT[lang] || TRK_TXT.en, box = $('trackList'); box.innerHTML = '';
   { const DN = { el: ['Μέρα', 'Νύχτα', 'Καιρός', 'Βροχή'], en: ['Day', 'Night', 'Weather', 'Rain'], es: ['Día', 'Noche', 'Clima', 'Lluvia'], pt: ['Dia', 'Noite', 'Clima', 'Chuva'], de: ['Tag', 'Nacht', 'Wetter', 'Regen'], fr: ['Jour', 'Nuit', 'Météo', 'Pluie'], tr: ['Gündüz', 'Gece', 'Hava', 'Yağmur'] }[lang] || ['Day', 'Night', 'Weather', 'Rain'];
     const o = document.createElement('div'); o.className = 'opt dn';
     o.innerHTML = '<span class="lab">' + DN[2] + '</span><div class="seg" id="segNight"><button type="button" data-v="day">' + DN[0] + '</button><button type="button" data-v="night">' + DN[1] + '</button><button type="button" data-v="rain">' + DN[3] + '</button></div>';
@@ -3403,7 +3423,7 @@ function renderTracks(){
       if (m === 3 ? !tr.special : (tr.special || tr.b !== m)) return;
       const ok = unlocked(i), pr = PROG[tr.id], b = document.createElement('button');
       b.type = 'button'; b.className = 'trk'; b.disabled = !ok;
-      b.innerHTML = '<span class="n">' + (i + 1) + '</span><b>' + esc(trName(tr)) + '</b><span class="sm">' + (tr.len / 1000).toFixed(1) + ' km · ' + (pr && pr.b ? fmtTime(pr.b) : ok ? L.noRun : L.locked) + '</span>' +
+      b.innerHTML = '<span class="n">' + (i + 1) + '</span><b>' + esc(trName(tr)) + '</b><span class="sm"><i class="lv l' + TRK_LV[i] + '">' + TX.lv[TRK_LV[i]] + '</i> · ' + (tr.len / 1000).toFixed(1) + ' km · ' + (pr && pr.b ? fmtTime(pr.b) : ok ? L.noRun : L.locked) + '</span><span class="ds">' + TX.d[i] + '</span>' +
         '<span class="st">' + [0, 1, 2].map(k => starSvg(k < starsOf(tr.id))).join('') + '</span><span class="mc' + (missionCount(tr) === 3 ? ' all' : '') + '">◆ ' + missionCount(tr) + '/3</span>' + (ok ? '' : '<svg class="lk" aria-hidden="true"><use href="#i-lock"/></svg>');
       if (ok) b.onclick = () => startRace({ track: i });
       row.appendChild(b);
